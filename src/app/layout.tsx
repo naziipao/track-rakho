@@ -1,7 +1,24 @@
 import type { Metadata, Viewport } from 'next';
-import '@fontsource-variable/fraunces/opsz.css';
-import '@fontsource-variable/manrope';
+import localFont from 'next/font/local';
 import './globals.css';
+
+// Fonts are loaded through next/font: the files are preloaded with the page and
+// a size-matched fallback font is used while they load, so text doesn't jump.
+// Only the Latin character set is loaded (anything else falls back to the system font).
+const manrope = localFont({
+  src: '../../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2',
+  weight: '200 800',
+  display: 'swap',
+  variable: '--font-manrope',
+});
+
+const fraunces = localFont({
+  src: '../../node_modules/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2',
+  weight: '100 900',
+  display: 'swap',
+  variable: '--font-fraunces',
+  fallback: ['Georgia', 'serif'],
+});
 
 export const metadata: Metadata = {
   title: 'Track Rakho',
@@ -48,7 +65,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${manrope.variable} ${fraunces.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Sparkles } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import {
@@ -34,6 +34,26 @@ import Modals from '@/components/Modals';
 
 const DATA_CACHE_KEY = 'uniflow_data_cache_v1';
 const SESSION_HINT_KEY = 'uniflow_session_hint';
+
+// The five tables the planner reads. After a change we only reload the
+// table(s) that actually changed instead of all five.
+type TableName = 'courses' | 'routines' | 'assessments' | 'notes' | 'attendances';
+const ALL_TABLES: TableName[] = ['courses', 'routines', 'assessments', 'notes', 'attendances'];
+
+const queryTable = (table: TableName) => {
+  switch (table) {
+    case 'courses':
+      return supabase.from('courses').select('*').order('code', { ascending: true });
+    case 'routines':
+      return supabase.from('routines').select('*, courses(*)').order('start_time', { ascending: true });
+    case 'assessments':
+      return supabase.from('assessments').select('*, courses(*)').order('due_date', { ascending: true });
+    case 'notes':
+      return supabase.from('notes').select('*').order('updated_at', { ascending: false });
+    case 'attendances':
+      return supabase.from('attendances').select('*, courses(*)').order('missed_date', { ascending: false });
+  }
+};
 
 const toDateTimeLocal = (isoString: string) => {
   const d = new Date(isoString);
@@ -69,6 +89,16 @@ export default function AcademicPlanner() {
   const [assessments, setAssessments] = useState<Assessment[]>([]);
   const [attendances, setAttendances] = useState<Attendance[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
+
+  // Latest copy of every table, used to write the offline cache even when
+  // only one table was reloaded.
+  const latestDataRef = useRef<Record<TableName, unknown[]>>({
+    courses: [],
+    routines: [],
+    assessments: [],
+    notes: [],
+    attendances: [],
+  });
 
   // --- DATE & FILTERS ---
   const [todayName, setTodayName] = useState<string>('Sunday');
@@ -154,6 +184,9 @@ export default function AcademicPlanner() {
         if (Array.isArray(cached.assessments)) setAssessments(cached.assessments);
         if (Array.isArray(cached.notes)) setNotes(cached.notes);
         if (Array.isArray(cached.attendances)) setAttendances(cached.attendances);
+        ALL_TABLES.forEach((t) => {
+          if (Array.isArray(cached[t])) latestDataRef.current[t] = cached[t];
+        });
         setLoading(false);
       }
     } catch {
@@ -188,8 +221,19 @@ export default function AcademicPlanner() {
     };
 
     checkSession();
-    const interval = setInterval(checkSession, 30_000);
-    return () => clearInterval(interval);
+    // Only poll while the app is on screen (saves battery and data on phones),
+    // and check right away when the user comes back to it.
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') checkSession();
+    }, 30_000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') checkSession();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
   const toggleDarkMode = () => {
@@ -295,55 +339,43 @@ export default function AcademicPlanner() {
     setActiveModal('assessment');
   };
 
-  // --- FETCH ALL DATA ---
-  const fetchAllData = async () => {
+  // --- FETCH DATA (all tables, or only the ones that changed) ---
+  const fetchTables = async (tables: TableName[] = ALL_TABLES) => {
     if (!localStorage.getItem(DATA_CACHE_KEY)) {
       setLoading(true);
     }
     try {
-      const [coursesRes, routinesRes, assessmentsRes, notesRes, attendancesRes] =
-        await Promise.all([
-          supabase.from('courses').select('*').order('code', { ascending: true }),
-          supabase.from('routines').select('*, courses(*)').order('start_time', { ascending: true }),
-          supabase.from('assessments').select('*, courses(*)').order('due_date', { ascending: true }),
-          supabase.from('notes').select('*').order('updated_at', { ascending: false }),
-          supabase
-            .from('attendances')
-            .select('*, courses(*)')
-            .order('missed_date', { ascending: false }),
-        ]);
+      const results = await Promise.all(tables.map((t) => queryTable(t)));
 
-      if (coursesRes.error) console.error('Courses fetch error:', coursesRes.error);
-
-      if (coursesRes.data) {
-        setCourses(coursesRes.data);
-        if (coursesRes.data.length > 0) {
-          setRoutineForm((prev) => ({
-            ...prev,
-            course_id: prev.course_id || coursesRes.data[0].id,
-          }));
-          setAssessmentForm((prev) => ({
-            ...prev,
-            course_id: prev.course_id || coursesRes.data[0].id,
-          }));
+      results.forEach((res, i) => {
+        const table = tables[i];
+        if (res.error) {
+          console.error(`${table} fetch error:`, res.error);
+          return;
         }
-      }
-      if (routinesRes.data) setRoutines(routinesRes.data);
-      if (assessmentsRes.data) setAssessments(assessmentsRes.data);
-      if (notesRes.data) setNotes(notesRes.data);
-      if (attendancesRes.data) setAttendances(attendancesRes.data);
+        if (!res.data) return;
+        latestDataRef.current[table] = res.data;
+
+        if (table === 'courses') {
+          const data = res.data as Course[];
+          setCourses(data);
+          if (data.length > 0) {
+            setRoutineForm((prev) => ({ ...prev, course_id: prev.course_id || data[0].id }));
+            setAssessmentForm((prev) => ({ ...prev, course_id: prev.course_id || data[0].id }));
+          }
+        } else if (table === 'routines') {
+          setRoutines(res.data as Routine[]);
+        } else if (table === 'assessments') {
+          setAssessments(res.data as Assessment[]);
+        } else if (table === 'notes') {
+          setNotes(res.data as Note[]);
+        } else if (table === 'attendances') {
+          setAttendances(res.data as Attendance[]);
+        }
+      });
 
       try {
-        localStorage.setItem(
-          DATA_CACHE_KEY,
-          JSON.stringify({
-            courses: coursesRes.data ?? [],
-            routines: routinesRes.data ?? [],
-            assessments: assessmentsRes.data ?? [],
-            notes: notesRes.data ?? [],
-            attendances: attendancesRes.data ?? [],
-          })
-        );
+        localStorage.setItem(DATA_CACHE_KEY, JSON.stringify(latestDataRef.current));
       } catch {
         // Ignore storage quota errors
       }
@@ -353,6 +385,8 @@ export default function AcademicPlanner() {
       setLoading(false);
     }
   };
+
+  const fetchAllData = () => fetchTables(ALL_TABLES);
 
   useEffect(() => {
     if (isUnlocked) {
@@ -486,7 +520,9 @@ export default function AcademicPlanner() {
       color: COURSE_COLORS[(courses.length + 1) % COURSE_COLORS.length],
     });
     closeModal();
-    fetchAllData();
+    // Editing a course changes its name/colour inside routines, assessments and
+    // attendance too, so reload everything. A brand new course only needs courses.
+    fetchTables(editingCourseId ? ALL_TABLES : ['courses']);
   };
 
   const handleDeleteCourse = async (id: string) => {
@@ -513,12 +549,13 @@ export default function AcademicPlanner() {
     }
     setRoutineForm({ ...routineForm, room: '' });
     closeModal();
-    fetchAllData();
+    fetchTables(['routines']);
   };
 
   const handleDeleteRoutine = async (id: string) => {
+    setRoutines((prev) => prev.filter((r) => r.id !== id)); // disappear instantly
     await supabase.from('routines').delete().eq('id', id);
-    fetchAllData();
+    fetchTables(['routines']);
   };
 
   const handleAddAssessment = async (e: React.FormEvent) => {
@@ -553,12 +590,13 @@ export default function AcademicPlanner() {
     }
     setAssessmentForm({ ...assessmentForm, title: '', topics: '', due_date: '', room: '' });
     closeModal();
-    fetchAllData();
+    fetchTables(['assessments']);
   };
 
   const handleDeleteAssessment = async (id: string) => {
+    setAssessments((prev) => prev.filter((a) => a.id !== id)); // disappear instantly
     await supabase.from('assessments').delete().eq('id', id);
-    fetchAllData();
+    fetchTables(['assessments']);
   };
 
   const handleToggleDoneAssessment = async (id: string, isDone: boolean) => {
@@ -580,7 +618,7 @@ export default function AcademicPlanner() {
       return;
     }
 
-    fetchAllData();
+    fetchTables(['assessments']);
   };
 
   const handleAddAttendance = async (payload: {
@@ -601,7 +639,7 @@ export default function AcademicPlanner() {
       alert(`Could not save missed class: ${error.message}`);
       return false;
     }
-    await fetchAllData();
+    await fetchTables(['attendances']);
     return true;
   };
 
@@ -623,13 +661,14 @@ export default function AcademicPlanner() {
       alert(`Could not update entry: ${error.message}`);
       return false;
     }
-    await fetchAllData();
+    await fetchTables(['attendances']);
     return true;
   };
 
   const handleDeleteAttendance = async (id: string) => {
+    setAttendances((prev) => prev.filter((a) => a.id !== id)); // disappear instantly
     await supabase.from('attendances').delete().eq('id', id);
-    await fetchAllData();
+    await fetchTables(['attendances']);
   };
 
   const handleUpdateCourseTotalClasses = async (courseId: string, totalClasses: number) => {
@@ -641,7 +680,7 @@ export default function AcademicPlanner() {
       alert(`Could not update total classes: ${error.message}`);
       return;
     }
-    await fetchAllData();
+    await fetchTables(['courses']);
   };
 
   const handleAddNote = async (e: React.FormEvent) => {
@@ -656,12 +695,13 @@ export default function AcademicPlanner() {
     }
     setNoteForm({ course_code: 'General', title: '', content: '' });
     closeModal();
-    fetchAllData();
+    fetchTables(['notes']);
   };
 
   const handleDeleteNote = async (id: string) => {
+    setNotes((prev) => prev.filter((n) => n.id !== id)); // disappear instantly
     await supabase.from('notes').delete().eq('id', id);
-    fetchAllData();
+    fetchTables(['notes']);
   };
 
   // --- DERIVED FILTERED DATA ---
