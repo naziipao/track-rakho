@@ -11,8 +11,11 @@ import {
   Check,
   X,
   BookOpen,
+  UserCheck,
+  PartyPopper,
 } from 'lucide-react';
 import { Attendance, Course } from '@/lib/types';
+import { EmptyState, PageHeader } from '@/components/ui';
 
 interface AttendanceViewProps {
   courses: Course[];
@@ -48,6 +51,38 @@ const formatDisplayDate = (dateStr: string) => {
     year: 'numeric',
   });
 };
+
+// Colour of the attendance % depending on which line it's above
+const pctTone = (pct: number) => {
+  if (pct >= 90) return { bar: 'bg-emerald-500', text: 'text-emerald-600 dark:text-emerald-400', label: 'Safe' };
+  if (pct >= 70) return { bar: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400', label: 'Careful' };
+  return { bar: 'bg-rose-500', text: 'text-rose-600 dark:text-rose-400', label: 'At risk' };
+};
+
+// Horizontal bar with the 70% and 90% lines marked on it
+function AttendanceBar({ pct, showLabels = false }: { pct: number; showLabels?: boolean }) {
+  const tone = pctTone(pct);
+  return (
+    <div>
+      <div className="relative h-2.5 overflow-hidden rounded-full bg-surface-3">
+        <div
+          className={`h-full rounded-full ${tone.bar} transition-[width] duration-700`}
+          style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
+        />
+        <span className="absolute inset-y-0 left-[70%] w-[2px] bg-surface" />
+        <span className="absolute inset-y-0 left-[90%] w-[2px] bg-surface" />
+      </div>
+      {showLabels && (
+        <div className="relative mt-1.5 h-4 text-[10px] font-bold text-muted">
+          <span className="absolute left-0">0%</span>
+          <span className="absolute left-[70%] -translate-x-1/2">70%</span>
+          <span className="absolute left-[90%] -translate-x-1/2">90%</span>
+          <span className="absolute right-0">100%</span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function AttendanceView({
   courses,
@@ -161,38 +196,66 @@ export default function AttendanceView({
     return { total, missed, maxMiss90, maxMiss70, rem90, rem70, currentPct };
   };
 
-  const inputClass =
-    'w-full px-3.5 py-2.5 rounded-xl bg-stone-100/90 dark:bg-white/[0.06] border border-stone-200 dark:border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-all';
+  // Shared inline "Total classes" editor
+  const renderTotalEditor = (course: Course, total: number) =>
+    editingTotalCourseId === course.id ? (
+      <span className="inline-flex items-center gap-1">
+        <input
+          type="number"
+          min={1}
+          max={200}
+          value={totalClassesInput}
+          onChange={(e) => setTotalClassesInput(e.target.value)}
+          className="h-7 w-16 rounded-lg border border-accent-500 bg-surface px-2 text-center text-xs font-bold text-ink ring-4 ring-accent-500/15 focus:outline-none"
+          autoFocus
+        />
+        <button
+          onClick={() => saveTotalClasses(course.id)}
+          className="grid size-7 cursor-pointer place-items-center rounded-lg bg-accent-600 text-white hover:bg-accent-700"
+          title="Save total classes"
+        >
+          <Check className="size-3.5" />
+        </button>
+        <button
+          onClick={() => setEditingTotalCourseId(null)}
+          className="icon-btn icon-btn-danger size-7"
+          title="Cancel"
+        >
+          <X className="size-3.5" />
+        </button>
+      </span>
+    ) : (
+      <button
+        onClick={() => startEditTotalClasses(course)}
+        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-1.5 py-0.5 font-bold text-ink transition-colors hover:bg-surface-3"
+        title="Edit total semester classes"
+      >
+        <span className="tabular-nums">{total}</span>
+        <Pencil className="size-3 text-muted" />
+      </button>
+    );
+
+  const remainingLabel = (rem: number) => (rem >= 0 ? `${rem} left` : `${Math.abs(rem)} over`);
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Class Attendance</h2>
-          <p className="text-xs text-stone-500 dark:text-zinc-400 mt-0.5">
-            Log missed classes only — track your 90% and 70% absence margins automatically.
-          </p>
-        </div>
-        <button
-          onClick={() => openAddForm()}
-          disabled={courses.length === 0}
-          className="btn-tactile px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 disabled:opacity-40 text-white text-sm font-medium flex items-center justify-center gap-1.5 shadow-lg shadow-teal-500/25 hover:shadow-teal-500/40"
-        >
-          <Plus className="w-4 h-4" /> Log Missed Class
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="Records"
+        title="Class attendance"
+        subtitle="Log missed classes only — track your 90% and 70% absence margins automatically."
+        action={
+          <button onClick={() => openAddForm()} disabled={courses.length === 0} className="btn btn-primary">
+            <Plus className="size-4" /> Log Missed Class
+          </button>
+        }
+      />
 
-      {/* Course Filter Pills */}
+      {/* Course filter pills */}
       {courses.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
           <button
             onClick={() => setSelectedCourseId('ALL')}
-            className={`btn-tactile px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border ${
-              effectiveSelectedCourseId === 'ALL'
-                ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white border-teal-500 shadow-md shadow-teal-500/25'
-                : 'card-surface text-stone-600 dark:text-zinc-400 hover:border-teal-500/45'
-            }`}
+            className={`pill ${effectiveSelectedCourseId === 'ALL' ? 'pill-active' : ''}`}
           >
             All Courses ({courses.length})
           </button>
@@ -203,23 +266,14 @@ export default function AttendanceView({
               <button
                 key={c.id}
                 onClick={() => setSelectedCourseId(c.id)}
-                className={`btn-tactile px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border flex items-center gap-2 ${
-                  active
-                    ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white border-teal-500 shadow-md shadow-teal-500/25'
-                    : 'card-surface text-stone-700 dark:text-zinc-300 hover:border-teal-500/45'
-                }`}
+                className={`pill ${active ? 'pill-active' : ''}`}
               >
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ backgroundColor: active ? '#ffffff' : c.color }}
-                />
-                <span>{c.code}</span>
+                <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
+                {c.code}
                 {missedCount > 0 && (
                   <span
-                    className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                      active
-                        ? 'bg-white/20 text-white'
-                        : 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                    className={`rounded-full px-1.5 text-[10px] font-bold ${
+                      active ? 'bg-bg/20 text-bg' : 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300'
                     }`}
                   >
                     -{missedCount}
@@ -231,74 +285,49 @@ export default function AttendanceView({
         </div>
       )}
 
-      {/* Inline Add / Edit Missed Class Form */}
+      {/* Inline Add / Edit form */}
       {showForm && (
-        <form
-          onSubmit={handleSubmit}
-          className="relative overflow-hidden p-5 rounded-2xl bg-white/95 dark:bg-[#12151f]/95 backdrop-blur-xl border border-teal-500/45 dark:border-teal-400/40 shadow-[0_0_32px_-4px_rgba(20,184,166,0.24)] space-y-4"
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-teal-400/60 to-transparent"
-          />
+        <form onSubmit={handleSubmit} className="card animate-fade-up space-y-4 p-5 ring-2 ring-accent-500/25">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-base">
-              {editingId ? 'Edit Missed Class Record' : 'Log a Missed Class'}
-            </h3>
+            <h3 className="section-title">{editingId ? 'Edit Missed Class Record' : 'Log a Missed Class'}</h3>
             <button
               type="button"
               onClick={() => {
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className="p-2 rounded-xl bg-stone-100 dark:bg-white/[0.07] text-stone-500 dark:text-zinc-400 hover:bg-rose-500/15 hover:text-rose-500 active:bg-rose-500/25 active:text-rose-500 active:scale-90 transition-all"
+              className="icon-btn"
+              aria-label="Close form"
             >
-              <X className="w-4 h-4" />
+              <X className="size-4" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
-                Course
-              </label>
-              <select
-                value={formCourseId}
-                onChange={(e) => setFormCourseId(e.target.value)}
-                required
-                className={inputClass}
-              >
+              <label className="field-label">Course</label>
+              <select value={formCourseId} onChange={(e) => setFormCourseId(e.target.value)} required className="field">
                 {courses.map((c) => (
-                  <option key={c.id} value={c.id} className="dark:bg-zinc-900">
+                  <option key={c.id} value={c.id}>
                     {c.code} — {c.name}
                   </option>
                 ))}
               </select>
             </div>
-
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
-                Date Missed
-              </label>
-              <input
-                type="date"
-                required
-                value={formDate}
-                onChange={(e) => setFormDate(e.target.value)}
-                className={inputClass}
-              />
+              <label className="field-label">Date Missed</label>
+              <input type="date" required value={formDate} onChange={(e) => setFormDate(e.target.value)} className="field" />
             </div>
-
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
-                Reason / Note <span className="text-stone-400 font-normal">(optional)</span>
+              <label className="field-label">
+                Reason / Note <span className="font-normal text-muted">(optional)</span>
               </label>
               <input
                 type="text"
                 placeholder="e.g., Sick, Overslept, Family"
                 value={formNote}
                 onChange={(e) => setFormNote(e.target.value)}
-                className={inputClass}
+                className="field"
               />
             </div>
           </div>
@@ -310,15 +339,11 @@ export default function AttendanceView({
                 setShowForm(false);
                 setEditingId(null);
               }}
-              className="btn-tactile px-4 py-2 rounded-xl bg-stone-200/80 dark:bg-white/[0.08] text-stone-700 dark:text-zinc-300 text-xs font-semibold"
+              className="btn btn-secondary"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="btn-tactile px-5 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white text-xs font-semibold shadow-md shadow-teal-500/25"
-            >
+            <button type="submit" disabled={saving} className="btn btn-primary">
               {saving ? 'Saving...' : editingId ? 'Update Entry' : 'Save Missed Class'}
             </button>
           </div>
@@ -326,258 +351,150 @@ export default function AttendanceView({
       )}
 
       {courses.length === 0 ? (
-        <div className="p-12 rounded-2xl card-surface text-center">
-          <p className="text-sm font-medium text-stone-600 dark:text-zinc-300">
-            No courses found{activeSemester !== 'All' ? ` in ${activeSemester}` : ''}.
-          </p>
-          <p className="text-xs text-stone-400 dark:text-zinc-500 mt-1">
-            Add your courses first in &ldquo;My Courses&rdquo; to track attendance.
-          </p>
-        </div>
+        <EmptyState
+          icon={UserCheck}
+          title={`No courses found${activeSemester !== 'All' ? ` in ${activeSemester}` : ''}.`}
+          text={<>Add your courses first in &ldquo;Courses&rdquo; to track attendance.</>}
+        />
       ) : selectedCourse ? (
-        /* SINGLE COURSE FOCUSED DASHBOARD */
+        /* ---------- Single course focus ---------- */
         (() => {
           const stats = computeStats(selectedCourse);
-          const isEditingTotal = editingTotalCourseId === selectedCourse.id;
+          const tone = pctTone(stats.currentPct);
 
           return (
             <div className="space-y-4">
-              {/* Course Banner + Editable Total Classes */}
-              <div className="relative overflow-hidden p-5 rounded-2xl bg-white/90 dark:bg-[#11131a]/90 backdrop-blur-xl border border-teal-500/35 dark:border-teal-400/35 shadow-[0_0_28px_-4px_rgba(20,184,166,0.2)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/60 dark:via-white/30 to-transparent"
-                />
-                <div className="flex items-center gap-3">
-                  <span
-                    className="w-3.5 h-3.5 rounded-full shrink-0"
-                    style={{ backgroundColor: selectedCourse.color }}
-                  />
-                  <div>
-                    <h3 className="font-bold text-lg">
-                      {selectedCourse.code}: {selectedCourse.name}
-                    </h3>
-                    <p className="text-xs text-stone-500 dark:text-zinc-400">
-                      Current Standing: <strong className="text-teal-600 dark:text-teal-300">{stats.currentPct}%</strong> attendance ({stats.total - stats.missed}/{stats.total} classes)
-                    </p>
+              <div className="card p-6">
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span
+                      className="mt-1.5 size-3.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: selectedCourse.color }}
+                    />
+                    <div className="min-w-0">
+                      <h3 className="section-title text-xl">
+                        {selectedCourse.code}: {selectedCourse.name}
+                      </h3>
+                      <p className="mt-1 text-xs text-muted">
+                        Current standing · {stats.total - stats.missed}/{stats.total} classes attended
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 self-start rounded-xl border border-line bg-surface-2 py-1.5 pr-1.5 pl-3 text-xs">
+                    <BookOpen className="size-4 shrink-0 text-muted" />
+                    <span className="text-muted">Total Classes:</span>
+                    {renderTotalEditor(selectedCourse, stats.total)}
                   </div>
                 </div>
 
-                {/* Editable Total Classes Pill */}
-                <div className="flex items-center gap-2 bg-stone-100/90 dark:bg-white/[0.06] px-3.5 py-2 rounded-xl border border-stone-200/80 dark:border-white/10">
-                  <BookOpen className="w-4 h-4 text-teal-500 shrink-0" />
-                  <span className="text-xs text-stone-500 dark:text-zinc-400">Total Classes:</span>
-                  {isEditingTotal ? (
-                    <div className="flex items-center gap-1">
-                      <input
-                        type="number"
-                        min={1}
-                        max={200}
-                        value={totalClassesInput}
-                        onChange={(e) => setTotalClassesInput(e.target.value)}
-                        className="w-16 px-2 py-0.5 rounded-lg bg-white dark:bg-zinc-900 border border-teal-500 text-xs font-bold text-center focus:outline-none"
-                        autoFocus
-                      />
-                      <button
-                        onClick={() => saveTotalClasses(selectedCourse.id)}
-                        className="btn-tactile p-1 rounded-lg bg-teal-600 text-white"
-                        title="Save total classes"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => setEditingTotalCourseId(null)}
-                        className="btn-tactile p-1 rounded-lg text-stone-400 hover:text-rose-500"
-                        title="Cancel"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      onClick={() => startEditTotalClasses(selectedCourse)}
-                      className="btn-tactile flex items-center gap-1.5 text-xs font-bold text-stone-800 dark:text-white hover:text-teal-500 dark:hover:text-teal-300"
-                      title="Edit total semester classes"
-                    >
-                      <span>{stats.total}</span>
-                      <Pencil className="w-3 h-3 text-teal-500" />
-                    </button>
-                  )}
+                <div className="mt-6 flex items-end gap-3">
+                  <span className={`stat-number text-5xl ${tone.text}`}>{stats.currentPct}%</span>
+                  <span className={`mb-2 chip ${tone.text} bg-surface-3`}>{tone.label}</span>
+                </div>
+                <div className="mt-4">
+                  <AttendanceBar pct={stats.currentPct} showLabels />
                 </div>
               </div>
 
-              {/* 3 Luminous Metric Boxes: Missed, 90% Allowance, 70% Allowance */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {/* Box 1: Days Missed */}
-                <div className="relative overflow-hidden p-5 rounded-2xl bg-white/90 dark:bg-[#11131a]/90 backdrop-blur-xl border border-rose-500/40 dark:border-rose-400/35 shadow-[0_0_26px_-4px_rgba(244,63,94,0.22)]">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-rose-400/50 to-transparent"
-                  />
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-rose-500/12 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border border-rose-500/25">
-                      Days Missed
-                    </span>
-                    <CalendarX2 className="w-4 h-4 text-rose-500" />
-                  </div>
-                  <p className="text-3xl font-bold mt-3 text-rose-600 dark:text-rose-400">
-                    {stats.missed}
-                  </p>
-                  <p className="text-xs text-stone-500 dark:text-zinc-400 mt-1">
-                    {stats.missed === 1 ? '1 class' : `${stats.missed} classes`} missed so far
-                  </p>
-                </div>
-
-                {/* Box 2: 90% Attendance Target */}
-                <div className="relative overflow-hidden p-5 rounded-2xl bg-white/90 dark:bg-[#11131a]/90 backdrop-blur-xl border border-emerald-500/40 dark:border-emerald-400/35 shadow-[0_0_26px_-4px_rgba(16,185,129,0.22)]">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent"
-                  />
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-emerald-500/12 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border border-emerald-500/25">
-                      For 90% Attendance
-                    </span>
-                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                  </div>
-                  <p className="text-3xl font-bold mt-3 text-emerald-600 dark:text-emerald-400">
-                    {stats.rem90 >= 0 ? `${stats.rem90} left` : `${Math.abs(stats.rem90)} over`}
-                  </p>
-                  <p className="text-xs text-stone-500 dark:text-zinc-400 mt-1">
-                    Max <strong>{stats.maxMiss90}</strong> {stats.maxMiss90 === 1 ? 'miss' : 'misses'} allowed out of {stats.total}
-                  </p>
-                </div>
-
-                {/* Box 3: 70% Attendance Minimum */}
-                <div className="relative overflow-hidden p-5 rounded-2xl bg-white/90 dark:bg-[#11131a]/90 backdrop-blur-xl border border-amber-500/40 dark:border-amber-400/35 shadow-[0_0_26px_-4px_rgba(245,158,11,0.22)]">
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/50 to-transparent"
-                  />
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-md bg-amber-500/14 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300 border border-amber-500/30">
-                      For 70% Attendance
-                    </span>
-                    <AlertTriangle className="w-4 h-4 text-amber-500" />
-                  </div>
-                  <p className="text-3xl font-bold mt-3 text-amber-600 dark:text-amber-400">
-                    {stats.rem70 >= 0 ? `${stats.rem70} left` : `${Math.abs(stats.rem70)} over`}
-                  </p>
-                  <p className="text-xs text-stone-500 dark:text-zinc-400 mt-1">
-                    Max <strong>{stats.maxMiss70}</strong> {stats.maxMiss70 === 1 ? 'miss' : 'misses'} allowed out of {stats.total}
-                  </p>
-                </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <MetricCard
+                  icon={CalendarX2}
+                  label="Days Missed"
+                  value={String(stats.missed)}
+                  hint={`${stats.missed === 1 ? '1 class' : `${stats.missed} classes`} missed so far`}
+                  tone="rose"
+                />
+                <MetricCard
+                  icon={ShieldCheck}
+                  label="For 90% Attendance"
+                  value={remainingLabel(stats.rem90)}
+                  hint={
+                    <>
+                      Max <strong>{stats.maxMiss90}</strong> {stats.maxMiss90 === 1 ? 'miss' : 'misses'} allowed out of{' '}
+                      {stats.total}
+                    </>
+                  }
+                  tone={stats.rem90 >= 0 ? 'emerald' : 'rose'}
+                />
+                <MetricCard
+                  icon={AlertTriangle}
+                  label="For 70% Attendance"
+                  value={remainingLabel(stats.rem70)}
+                  hint={
+                    <>
+                      Max <strong>{stats.maxMiss70}</strong> {stats.maxMiss70 === 1 ? 'miss' : 'misses'} allowed out of{' '}
+                      {stats.total}
+                    </>
+                  }
+                  tone={stats.rem70 >= 0 ? 'amber' : 'rose'}
+                />
               </div>
             </div>
           );
         })()
       ) : (
-        /* ALL COURSES SUMMARY GRID */
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        /* ---------- All courses grid ---------- */
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {courses.map((course) => {
             const stats = computeStats(course);
-            const isEditingTotal = editingTotalCourseId === course.id;
+            const tone = pctTone(stats.currentPct);
 
             return (
-              <div
-                key={course.id}
-                className="relative overflow-hidden p-5 rounded-2xl bg-white/90 dark:bg-[#11131a]/90 backdrop-blur-xl border border-teal-500/35 dark:border-teal-400/35 shadow-[0_0_26px_-4px_rgba(20,184,166,0.2)] hover:border-teal-400/75 hover:shadow-[0_0_36px_-2px_rgba(20,184,166,0.32)] transition-all duration-200"
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/60 dark:via-white/30 to-transparent"
-                />
-                <div className="flex items-start justify-between gap-2">
+              <div key={course.id} className="card card-hover p-5">
+                <div className="flex items-start justify-between gap-3">
                   <button
                     onClick={() => setSelectedCourseId(course.id)}
-                    className="btn-tactile text-left flex items-center gap-2 group"
+                    className="group flex min-w-0 cursor-pointer items-center gap-2 text-left"
                   >
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: course.color }}
-                    />
-                    <span className="font-bold text-base group-hover:text-teal-500 dark:group-hover:text-teal-300 transition-colors">
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: course.color }} />
+                    <span className="truncate text-[15px] font-bold transition-colors group-hover:text-accent-700 dark:group-hover:text-accent-300">
                       {course.code}: {course.name}
                     </span>
                   </button>
-
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-500/12 text-teal-700 dark:bg-teal-400/15 dark:text-teal-300 border border-teal-500/25 shrink-0">
+                  <span className={`stat-number shrink-0 text-2xl leading-none ${tone.text}`}>
                     {stats.currentPct}%
                   </span>
                 </div>
 
-                {/* Inline Editable Total Classes */}
-                <div className="mt-2 flex items-center justify-between text-xs text-stone-500 dark:text-zinc-400">
-                  <div className="flex items-center gap-1.5">
-                    <span>Total Classes:</span>
-                    {isEditingTotal ? (
-                      <div className="flex items-center gap-1">
-                        <input
-                          type="number"
-                          min={1}
-                          max={200}
-                          value={totalClassesInput}
-                          onChange={(e) => setTotalClassesInput(e.target.value)}
-                          className="w-14 px-1.5 py-0.5 rounded bg-stone-100 dark:bg-zinc-900 border border-teal-500 text-xs font-bold text-center"
-                          autoFocus
-                        />
-                        <button
-                          onClick={() => saveTotalClasses(course.id)}
-                          className="p-0.5 rounded bg-teal-600 text-white"
-                        >
-                          <Check className="w-3 h-3" />
-                        </button>
-                        <button
-                          onClick={() => setEditingTotalCourseId(null)}
-                          className="p-0.5 rounded text-stone-400 hover:text-rose-500"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => startEditTotalClasses(course)}
-                        className="btn-tactile inline-flex items-center gap-1 font-semibold text-stone-700 dark:text-zinc-200 hover:text-teal-500"
-                        title="Edit total classes"
-                      >
-                        <span>{stats.total}</span>
-                        <Pencil className="w-3 h-3 text-teal-500" />
-                      </button>
-                    )}
-                  </div>
+                <div className="mt-4">
+                  <AttendanceBar pct={stats.currentPct} />
+                </div>
 
+                <div className="mt-3 flex items-center justify-between text-xs text-muted">
+                  <span className="flex items-center gap-1">
+                    Total Classes: {renderTotalEditor(course, stats.total)}
+                  </span>
                   <button
                     onClick={() => openAddForm(course.id)}
-                    className="btn-tactile text-xs font-semibold text-rose-500 hover:text-rose-400 flex items-center gap-1"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
                   >
-                    <Plus className="w-3.5 h-3.5" /> Log Miss
+                    <Plus className="size-3.5" /> Log Miss
                   </button>
                 </div>
 
-                {/* Compact 3-column Breakdown */}
-                <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-stone-200/70 dark:border-white/[0.08] text-center">
-                  <div className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                    <p className="text-[10px] font-semibold uppercase text-rose-600 dark:text-rose-300">
-                      Missed
-                    </p>
-                    <p className="text-lg font-bold text-rose-600 dark:text-rose-400 mt-0.5">
-                      {stats.missed}
+                <div className="mt-4 grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-surface-2 text-center">
+                  <div className="px-2 py-2.5">
+                    <p className="text-[10px] font-bold tracking-wide text-muted uppercase">Missed</p>
+                    <p className="stat-number mt-0.5 text-lg text-rose-600 dark:text-rose-400">{stats.missed}</p>
+                  </div>
+                  <div className="px-2 py-2.5">
+                    <p className="text-[10px] font-bold tracking-wide text-muted uppercase">90% Max ({stats.maxMiss90})</p>
+                    <p
+                      className={`stat-number mt-0.5 text-lg ${
+                        stats.rem90 >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {remainingLabel(stats.rem90)}
                     </p>
                   </div>
-                  <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                    <p className="text-[10px] font-semibold uppercase text-emerald-700 dark:text-emerald-300">
-                      90% Max ({stats.maxMiss90})
-                    </p>
-                    <p className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
-                      {stats.rem90 >= 0 ? `${stats.rem90} left` : `${Math.abs(stats.rem90)} over`}
-                    </p>
-                  </div>
-                  <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                    <p className="text-[10px] font-semibold uppercase text-amber-700 dark:text-amber-300">
-                      70% Max ({stats.maxMiss70})
-                    </p>
-                    <p className="text-lg font-bold text-amber-600 dark:text-amber-400 mt-0.5">
-                      {stats.rem70 >= 0 ? `${stats.rem70} left` : `${Math.abs(stats.rem70)} over`}
+                  <div className="px-2 py-2.5">
+                    <p className="text-[10px] font-bold tracking-wide text-muted uppercase">70% Max ({stats.maxMiss70})</p>
+                    <p
+                      className={`stat-number mt-0.5 text-lg ${
+                        stats.rem70 >= 0 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {remainingLabel(stats.rem70)}
                     </p>
                   </div>
                 </div>
@@ -587,90 +504,80 @@ export default function AttendanceView({
         </div>
       )}
 
-      {/* Missed Class History Log */}
-      <div className="space-y-3 pt-2">
-        <div className="flex items-center justify-between">
-          <h3 className="font-semibold text-base flex items-center gap-2">
-            <CalendarX2 className="w-4 h-4 text-rose-500" />
-            Missed Class Log ({visibleAttendances.length})
-          </h3>
-        </div>
+      {/* ---------- Missed class log ---------- */}
+      <section className="space-y-3 pt-2">
+        <h3 className="section-title flex items-center gap-2">
+          Missed class log
+          <span className="chip chip-neutral">{visibleAttendances.length}</span>
+        </h3>
 
         {visibleAttendances.length === 0 ? (
-          <div className="p-8 rounded-2xl card-surface text-center">
-            <p className="text-sm font-medium text-stone-600 dark:text-zinc-300">
-              No missed classes recorded 🎉
-            </p>
-            <p className="text-xs text-stone-400 dark:text-zinc-500 mt-1">
-              100% attendance so far! Click &ldquo;Log Missed Class&rdquo; only when you miss a class.
-            </p>
-          </div>
+          <EmptyState
+            compact
+            icon={PartyPopper}
+            title="No missed classes recorded"
+            text={<>100% attendance so far! Click &ldquo;Log Missed Class&rdquo; only when you miss a class.</>}
+          />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="card divide-y divide-line overflow-hidden">
             {visibleAttendances.map((entry) => {
               const isConfirming = confirmDeleteId === entry.id;
               return (
                 <div
                   key={entry.id}
-                  className="relative overflow-hidden p-4 rounded-2xl bg-white/90 dark:bg-[#11131a]/90 backdrop-blur-xl border border-rose-500/30 dark:border-rose-400/25 shadow-[0_0_20px_-4px_rgba(244,63,94,0.16)] flex items-center justify-between gap-3"
+                  className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className="text-xs font-bold px-2 py-0.5 rounded-md text-white"
-                        style={{ backgroundColor: entry.courses?.color || '#f43f5e' }}
-                      >
-                        {entry.courses?.code}
-                      </span>
-                      <span className="text-xs font-semibold text-stone-700 dark:text-zinc-200">
-                        {formatDisplayDate(entry.missed_date)}
-                      </span>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className="grid size-9 shrink-0 place-items-center rounded-xl text-white"
+                      style={{ backgroundColor: entry.courses?.color || '#f43f5e' }}
+                    >
+                      <CalendarX2 className="size-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="text-sm font-bold">{entry.courses?.code}</span>
+                        <span className="text-xs font-semibold text-muted">
+                          {formatDisplayDate(entry.missed_date)}
+                        </span>
+                      </div>
+                      {entry.courses?.name && <p className="truncate text-xs text-muted">{entry.courses.name}</p>}
+                      {entry.note && (
+                        <p className="mt-0.5 text-xs font-medium text-rose-600 dark:text-rose-300">Note: {entry.note}</p>
+                      )}
                     </div>
-                    {entry.courses?.name && (
-                      <p className="text-xs text-stone-500 dark:text-zinc-400 truncate mt-1">
-                        {entry.courses.name}
-                      </p>
-                    )}
-                    {entry.note && (
-                      <p className="text-xs text-rose-600/90 dark:text-rose-300/90 mt-1">
-                        Note: {entry.note}
-                      </p>
-                    )}
                   </div>
 
                   {isConfirming ? (
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="animate-fade-in flex shrink-0 items-center gap-1.5">
                       <button
                         onClick={async () => {
                           await onDeleteAttendance(entry.id);
                           setConfirmDeleteId(null);
                         }}
-                        className="btn-tactile px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold"
+                        className="btn btn-sm btn-danger"
                       >
                         Confirm
                       </button>
-                      <button
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="btn-tactile px-2 py-1 rounded-lg bg-stone-200/80 dark:bg-white/[0.08] text-xs font-medium"
-                      >
+                      <button onClick={() => setConfirmDeleteId(null)} className="btn btn-sm btn-secondary">
                         Cancel
                       </button>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex shrink-0 items-center gap-0.5">
                       <button
                         onClick={() => openEditForm(entry)}
                         title="Edit missed date or note"
-                        className="btn-tactile p-2 rounded-xl text-stone-400 dark:text-zinc-400 hover:text-teal-600 dark:hover:text-teal-300 hover:bg-teal-500/12 active:bg-teal-500/20"
+                        className="icon-btn icon-btn-accent size-8"
                       >
-                        <Pencil className="w-4 h-4" />
+                        <Pencil className="size-4" />
                       </button>
                       <button
                         onClick={() => setConfirmDeleteId(entry.id)}
                         title="Delete entry"
-                        className="btn-tactile p-2 rounded-xl text-stone-400 dark:text-zinc-400 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-rose-500/12 active:bg-rose-500/25 active:text-rose-500"
+                        className="icon-btn icon-btn-danger size-8"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="size-4" />
                       </button>
                     </div>
                   )}
@@ -679,7 +586,44 @@ export default function AttendanceView({
             })}
           </div>
         )}
+      </section>
+    </div>
+  );
+}
+
+// One of the three big numbers on the single-course view
+function MetricCard({
+  icon: Icon,
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: string;
+  hint: React.ReactNode;
+  tone: 'rose' | 'emerald' | 'amber';
+}) {
+  const tones = {
+    rose: { icon: 'bg-rose-50 text-rose-600 dark:bg-rose-500/12 dark:text-rose-400', text: 'text-rose-600 dark:text-rose-400' },
+    emerald: {
+      icon: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/12 dark:text-emerald-400',
+      text: 'text-emerald-600 dark:text-emerald-400',
+    },
+    amber: { icon: 'bg-amber-50 text-amber-600 dark:bg-amber-500/12 dark:text-amber-400', text: 'text-amber-600 dark:text-amber-400' },
+  }[tone];
+
+  return (
+    <div className="card p-5">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-bold text-ink-2">{label}</span>
+        <span className={`grid size-8 place-items-center rounded-lg ${tones.icon}`}>
+          <Icon className="size-4" />
+        </span>
       </div>
+      <p className={`stat-number mt-3 text-3xl ${tones.text}`}>{value}</p>
+      <p className="mt-1 text-xs text-muted">{hint}</p>
     </div>
   );
 }
