@@ -155,6 +155,13 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Turn off the browser's own pull-to-refresh / bounce at the top, because
+   the app has its own (components/PullToRefresh.tsx) */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
 body {
   background: var(--bg);
   color: var(--ink);
