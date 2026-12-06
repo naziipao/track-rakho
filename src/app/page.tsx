@@ -765,7 +765,7 @@ export default function AcademicPlanner() {
   // --- MAIN APP SHELL ---
   return (
     <div
-      className={`min-h-screen bg-bg ${
+      className={`min-h-screen ${
         activeCategorizedType ? 'pb-36' : 'pb-24'
       } md:pb-10 flex flex-col md:flex-row`}
     >

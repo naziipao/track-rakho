@@ -49,6 +49,28 @@ const getGreeting = (hour: number) => {
   return 'Good evening';
 };
 
+// How the deadlines on the dashboard are grouped
+const DEADLINE_GROUPS: {
+  title: string;
+  types: AssessmentType[];
+  icon: React.ComponentType<{ className?: string }>;
+  tone: string;
+}[] = [
+  { title: 'Quizzes', types: ['Quiz'], icon: TYPE_ICONS.Quiz, tone: TYPE_TONES.Quiz.soft + ' ' + TYPE_TONES.Quiz.text },
+  {
+    title: 'Assignments',
+    types: ['Assignment'],
+    icon: TYPE_ICONS.Assignment,
+    tone: TYPE_TONES.Assignment.soft + ' ' + TYPE_TONES.Assignment.text,
+  },
+  {
+    title: 'Exams',
+    types: ['Midterm', 'Final'],
+    icon: TYPE_ICONS.Final,
+    tone: TYPE_TONES.Midterm.soft + ' ' + TYPE_TONES.Midterm.text,
+  },
+];
+
 // Small circular progress ring (SVG)
 function ProgressRing({ value, total }: { value: number; total: number }) {
   const pct = total > 0 ? value / total : 0;
@@ -346,7 +368,7 @@ export default function TodayView({
           )}
         </section>
 
-        {/* Upcoming deadlines */}
+        {/* Upcoming deadlines, grouped by kind */}
         <section className="space-y-4 lg:col-span-7">
           <div className="flex items-center justify-between">
             <h3 className="section-title">Deadlines &amp; exams</h3>
@@ -366,75 +388,113 @@ export default function TodayView({
               text="No quizzes, assignments, or exams scheduled."
             />
           ) : (
-            <div className="card divide-y divide-line overflow-hidden">
-              {upcomingAssessments.slice(0, 6).map((item) => {
-                const isExam = item.type === 'Midterm' || item.type === 'Final';
-                const isDone = Boolean(item.is_done);
+            <div className="space-y-5">
+              {DEADLINE_GROUPS.map((group) => {
+                // Pending items first, then by date (the list already comes sorted by date)
+                const groupItems = upcomingAssessments
+                  .filter((a) => group.types.includes(a.type))
+                  .sort((a, b) => Number(Boolean(a.is_done)) - Number(Boolean(b.is_done)));
+                if (groupItems.length === 0) return null;
+
+                const pending = groupItems.filter((a) => !a.is_done).length;
+                const shown = groupItems.slice(0, 4);
+                const hiddenCount = groupItems.length - shown.length;
+                const GroupIcon = group.icon;
+                // "View all" opens the first tab of this group that has items
+                const targetTab = group.types.find((t) => groupItems.some((a) => a.type === t)) || group.types[0];
+
                 return (
-                  <div
-                    key={item.id}
-                    className={`flex gap-4 p-4 transition-colors hover:bg-surface-2 ${
-                      isDone ? 'bg-emerald-50/50 dark:bg-emerald-500/[0.04]' : ''
-                    }`}
-                  >
-                    <DateTile isoDate={item.due_date} done={isDone} />
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <h4
-                          className={`flex min-w-0 items-center gap-2 text-sm font-bold ${
-                            isDone ? 'text-muted line-through decoration-1' : ''
-                          }`}
-                        >
-                          <span
-                            className="size-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: isDone ? '#10b981' : item.courses?.color || 'var(--accent-500)' }}
-                          />
-                          <span className="truncate">
-                            {item.courses?.code}
-                            {item.courses?.name ? `: ${item.courses.name}` : ''}
-                          </span>
-                        </h4>
-                        <StatusPill isoDate={item.due_date} done={isDone} />
+                  <div key={group.title}>
+                    <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
+                      <div className="flex items-center gap-2">
+                        <span className={`grid size-7 place-items-center rounded-lg ${group.tone}`}>
+                          <GroupIcon className="size-4" />
+                        </span>
+                        <h4 className="text-sm font-extrabold tracking-tight">{group.title}</h4>
+                        <span className="chip chip-neutral h-5">
+                          {pending > 0 ? `${pending} pending` : 'All done'}
+                        </span>
                       </div>
+                      <button onClick={() => setActiveTab(targetTab)} className="btn-link">
+                        {hiddenCount > 0 ? `+${hiddenCount} more` : 'Open'} <ArrowRight className="size-3.5" />
+                      </button>
+                    </div>
 
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <TypeChip type={item.type} onClick={() => setActiveTab(item.type)} />
-                        {(item.type === 'Assignment' || isExam) && item.category && (
-                          <span className="chip chip-accent">{item.category}</span>
-                        )}
-                        {!isExam && item.title && <span className="chip chip-neutral">{item.title}</span>}
-                        {isExam && item.courses?.section && (
-                          <span className="chip chip-neutral">Sec {item.courses.section}</span>
-                        )}
-                        {item.room && (
-                          <span className="chip chip-neutral">
-                            <MapPin className="size-3" />
-                            {item.room}
-                          </span>
-                        )}
-                      </div>
+                    <div className="card divide-y divide-line overflow-hidden">
+                      {shown.map((item) => {
+                        const isExam = item.type === 'Midterm' || item.type === 'Final';
+                        const isDone = Boolean(item.is_done);
+                        return (
+                          <div
+                            key={item.id}
+                            className={`flex gap-4 p-4 transition-colors hover:bg-surface-2 ${
+                              isDone ? 'bg-emerald-50/50 dark:bg-emerald-500/[0.04]' : ''
+                            }`}
+                          >
+                            <DateTile isoDate={item.due_date} done={isDone} />
 
-                      {item.topics && (
-                        <p className="mt-2 text-xs leading-relaxed text-muted">
-                          <span className="font-semibold text-ink-2">Topics:</span> {item.topics}
-                        </p>
-                      )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <h4
+                                  className={`flex min-w-0 items-center gap-2 text-sm font-bold ${
+                                    isDone ? 'text-muted line-through decoration-1' : ''
+                                  }`}
+                                >
+                                  <span
+                                    className="size-2 shrink-0 rounded-full"
+                                    style={{
+                                      backgroundColor: isDone ? '#10b981' : item.courses?.color || 'var(--accent-500)',
+                                    }}
+                                  />
+                                  <span className="truncate">
+                                    {item.courses?.code}
+                                    {item.courses?.name ? `: ${item.courses.name}` : ''}
+                                  </span>
+                                </h4>
+                                <StatusPill isoDate={item.due_date} done={isDone} />
+                              </div>
 
-                      <div className="mt-3 flex items-center justify-between gap-2">
-                        <p className="text-[11px] font-semibold text-muted">
-                          {new Date(item.due_date).toLocaleString('en-US', {
-                            weekday: 'short',
-                            month: 'short',
-                            day: 'numeric',
-                            hour: 'numeric',
-                            minute: '2-digit',
-                          })}
-                        </p>
-                        {onToggleDoneAssessment && (
-                          <DoneToggle done={isDone} onClick={() => setConfirmDoneItem(item)} />
-                        )}
-                      </div>
+                              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                <TypeChip type={item.type} onClick={() => setActiveTab(item.type)} />
+                                {(item.type === 'Assignment' || isExam) && item.category && (
+                                  <span className="chip chip-accent">{item.category}</span>
+                                )}
+                                {!isExam && item.title && <span className="chip chip-neutral">{item.title}</span>}
+                                {isExam && item.courses?.section && (
+                                  <span className="chip chip-neutral">Sec {item.courses.section}</span>
+                                )}
+                                {item.room && (
+                                  <span className="chip chip-neutral">
+                                    <MapPin className="size-3" />
+                                    {item.room}
+                                  </span>
+                                )}
+                              </div>
+
+                              {item.topics && (
+                                <p className="mt-2 text-xs leading-relaxed text-muted">
+                                  <span className="font-semibold text-ink-2">Topics:</span> {item.topics}
+                                </p>
+                              )}
+
+                              <div className="mt-3 flex items-center justify-between gap-2">
+                                <p className="text-[11px] font-semibold text-muted">
+                                  {new Date(item.due_date).toLocaleString('en-US', {
+                                    weekday: 'short',
+                                    month: 'short',
+                                    day: 'numeric',
+                                    hour: 'numeric',
+                                    minute: '2-digit',
+                                  })}
+                                </p>
+                                {onToggleDoneAssessment && (
+                                  <DoneToggle done={isDone} onClick={() => setConfirmDoneItem(item)} />
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 );
