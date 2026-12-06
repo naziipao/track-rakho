@@ -2,170 +2,357 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Sync all widget teal/emerald/cyan accents with the active color theme */
-:root[data-theme="violet"],
-:root[data-theme="purple"] {
-  --color-teal-50: #f5f3ff;
-  --color-teal-100: #ede9fe;
-  --color-teal-200: #ddd6fe;
-  --color-teal-300: #c4b5fd;
-  --color-teal-400: #a78bfa;
-  --color-teal-500: #8b5cf6;
-  --color-teal-600: #7c3aed;
-  --color-teal-700: #6d28d9;
-  --color-teal-800: #5b21b6;
-  --color-teal-900: #4c1d95;
-  --color-teal-950: #2e1065;
+/* =========================================================
+   TRACK RAKHO — DESIGN TOKENS
+   Warm "paper & ink" neutrals + one accent colour that
+   follows the theme picked in the sidebar.
+   ========================================================= */
 
-  --color-emerald-50: #faf5ff;
-  --color-emerald-100: #f3e8ff;
-  --color-emerald-200: #e9d5ff;
-  --color-emerald-300: #d8b4fe;
-  --color-emerald-400: #c084fc;
-  --color-emerald-500: #a855f7;
-  --color-emerald-600: #9333ea;
-  --color-emerald-700: #7e22ce;
-  --color-emerald-800: #6b21a8;
-  --color-emerald-900: #581c87;
-  --color-emerald-950: #3b0764;
+:root {
+  /* Neutrals (light) */
+  --bg: #f5f3ee;
+  --surface: #ffffff;
+  --surface-2: #f8f6f1;
+  --surface-3: #efece5;
+  --line: #e7e2d8;
+  --line-strong: #d6cfc1;
+  --ink: #1d1b18;
+  --ink-2: #4a463f;
+  --muted: #858075;
 
-  --color-cyan-50: #f5f3ff;
-  --color-cyan-100: #ede9fe;
-  --color-cyan-200: #ddd6fe;
-  --color-cyan-300: #c4b5fd;
-  --color-cyan-400: #a78bfa;
-  --color-cyan-500: #8b5cf6;
-  --color-cyan-600: #7c3aed;
-  --color-cyan-700: #6d28d9;
-  --color-cyan-800: #5b21b6;
-  --color-cyan-900: #4c1d95;
-  --color-cyan-950: #2e1065;
+  --shadow-card: 0 1px 2px rgba(41, 33, 20, 0.04), 0 1px 1px rgba(41, 33, 20, 0.03);
+  --shadow-lift: 0 10px 30px -12px rgba(41, 33, 20, 0.18), 0 2px 6px rgba(41, 33, 20, 0.05);
+  --shadow-pop: 0 24px 60px -16px rgba(20, 16, 10, 0.35);
+
+  color-scheme: light;
 }
 
-:root[data-theme="ocean"],
-:root[data-theme="blue"],
-:root[data-theme="sky"] {
-  --color-teal-50: #eff6ff;
-  --color-teal-100: #dbeafe;
-  --color-teal-200: #bfdbfe;
-  --color-teal-300: #93c5fd;
-  --color-teal-400: #60a5fa;
-  --color-teal-500: #3b82f6;
-  --color-teal-600: #2563eb;
-  --color-teal-700: #1d4ed8;
-  --color-teal-800: #1e40af;
-  --color-teal-900: #1e3a8a;
-  --color-teal-950: #172554;
+.dark {
+  /* Neutrals (dark) */
+  --bg: #121110;
+  --surface: #1a1917;
+  --surface-2: #201f1c;
+  --surface-3: #282622;
+  --line: #2d2b27;
+  --line-strong: #3b3833;
+  --ink: #f2eee7;
+  --ink-2: #cfc9be;
+  --muted: #908a7f;
 
-  --color-emerald-50: #f0f9ff;
-  --color-emerald-100: #e0f2fe;
-  --color-emerald-200: #bae6fd;
-  --color-emerald-300: #7dd3fc;
-  --color-emerald-400: #38bdf8;
-  --color-emerald-500: #0ea5e9;
-  --color-emerald-600: #0284c7;
-  --color-emerald-700: #0369a1;
-  --color-emerald-800: #075985;
-  --color-emerald-900: #0c4a6e;
-  --color-emerald-950: #082f49;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-lift: 0 14px 34px -14px rgba(0, 0, 0, 0.7);
+  --shadow-pop: 0 28px 70px -18px rgba(0, 0, 0, 0.8);
 
-  --color-cyan-50: #f0f9ff;
-  --color-cyan-100: #e0f2fe;
-  --color-cyan-200: #bae6fd;
-  --color-cyan-300: #7dd3fc;
-  --color-cyan-400: #38bdf8;
-  --color-cyan-500: #0ea5e9;
-  --color-cyan-600: #0284c7;
-  --color-cyan-700: #0369a1;
-  --color-cyan-800: #075985;
-  --color-cyan-900: #0c4a6e;
-  --color-cyan-950: #082f49;
+  color-scheme: dark;
 }
 
-:root[data-theme="amber"],
-:root[data-theme="orange"] {
-  --color-teal-50: #fffbeb;
-  --color-teal-100: #fef3c7;
-  --color-teal-200: #fde68a;
-  --color-teal-300: #fcd34d;
-  --color-teal-400: #fbbf24;
-  --color-teal-500: #f59e0b;
-  --color-teal-600: #d97706;
-  --color-teal-700: #b45309;
-  --color-teal-800: #92400e;
-  --color-teal-900: #78350f;
-  --color-teal-950: #451a03;
+/* ---------- Accent themes (ids kept so saved choices still work) ---------- */
 
-  --color-emerald-50: #fff7ed;
-  --color-emerald-100: #ffedd5;
-  --color-emerald-200: #fed7aa;
-  --color-emerald-300: #fdba74;
-  --color-emerald-400: #fb923c;
-  --color-emerald-500: #f97316;
-  --color-emerald-600: #ea580c;
-  --color-emerald-700: #c2410c;
-  --color-emerald-800: #9a3412;
-  --color-emerald-900: #7c2d12;
-  --color-emerald-950: #431407;
-
-  --color-cyan-50: #fffbeb;
-  --color-cyan-100: #fef3c7;
-  --color-cyan-200: #fde68a;
-  --color-cyan-300: #fcd34d;
-  --color-cyan-400: #fbbf24;
-  --color-cyan-500: #f59e0b;
-  --color-cyan-600: #d97706;
-  --color-cyan-700: #b45309;
-  --color-cyan-800: #92400e;
-  --color-cyan-900: #78350f;
-  --color-cyan-950: #451a03;
+/* Forest (default) */
+:root,
+:root[data-theme="teal"] {
+  --accent-50: #eef6f2;
+  --accent-100: #d7ebe0;
+  --accent-200: #b0d6c3;
+  --accent-300: #82bca0;
+  --accent-400: #529d7e;
+  --accent-500: #328163;
+  --accent-600: #256a51;
+  --accent-700: #1e5542;
+  --accent-800: #194536;
+  --accent-900: #13342a;
 }
 
-:root[data-theme="rose"],
-:root[data-theme="pink"] {
-  --color-teal-50: #fff1f2;
-  --color-teal-100: #ffe4e6;
-  --color-teal-200: #fecdd3;
-  --color-teal-300: #fda4af;
-  --color-teal-400: #fb7185;
-  --color-teal-500: #f43f5e;
-  --color-teal-600: #e11d48;
-  --color-teal-700: #be123c;
-  --color-teal-800: #9f1239;
-  --color-teal-900: #881337;
-  --color-teal-950: #4c0519;
-
-  --color-emerald-50: #fdf2f8;
-  --color-emerald-100: #fce7f3;
-  --color-emerald-200: #fbcfe8;
-  --color-emerald-300: #f9a8d4;
-  --color-emerald-400: #f472b6;
-  --color-emerald-500: #ec4899;
-  --color-emerald-600: #db2777;
-  --color-emerald-700: #be185d;
-  --color-emerald-800: #9d174d;
-  --color-emerald-900: #831843;
-  --color-emerald-950: #500724;
-
-  --color-cyan-50: #fff1f2;
-  --color-cyan-100: #ffe4e6;
-  --color-cyan-200: #fecdd3;
-  --color-cyan-300: #fda4af;
-  --color-cyan-400: #fb7185;
-  --color-cyan-500: #f43f5e;
-  --color-cyan-600: #e11d48;
-  --color-cyan-700: #be123c;
-  --color-cyan-800: #9f1239;
-  --color-cyan-900: #881337;
-  --color-cyan-950: #4c0519;
+/* Iris */
+:root[data-theme="violet"] {
+  --accent-50: #f3f2fd;
+  --accent-100: #e7e4fb;
+  --accent-200: #cec8f6;
+  --accent-300: #ada3ee;
+  --accent-400: #8c7de3;
+  --accent-500: #705ed7;
+  --accent-600: #5c49c1;
+  --accent-700: #4b3ba0;
+  --accent-800: #3e3180;
+  --accent-900: #302763;
 }
 
-/* Keep the Teal swatch dot accurate inside the theme picker menu */
-[data-theme-picker] {
-  --color-teal-500: #14b8a6;
-  --color-teal-600: #0d9488;
-  --color-emerald-500: #10b981;
-  --color-emerald-600: #059669;
-  --color-cyan-500: #06b6d4;
-  --color-cyan-600: #0891b2;
+/* Ocean */
+:root[data-theme="ocean"] {
+  --accent-50: #eef5fb;
+  --accent-100: #d9e8f6;
+  --accent-200: #b2d1ed;
+  --accent-300: #83b3e0;
+  --accent-400: #5592cf;
+  --accent-500: #3574b9;
+  --accent-600: #285d9a;
+  --accent-700: #224d7e;
+  --accent-800: #1e4067;
+  --accent-900: #183250;
+}
+
+/* Saffron */
+:root[data-theme="amber"] {
+  --accent-50: #fdf6ec;
+  --accent-100: #f9e8cc;
+  --accent-200: #f2cf96;
+  --accent-300: #e9b15e;
+  --accent-400: #df9535;
+  --accent-500: #c77b1e;
+  --accent-600: #a76217;
+  --accent-700: #854c15;
+  --accent-800: #6b3e15;
+  --accent-900: #543112;
+}
+
+/* Rose */
+:root[data-theme="rose"] {
+  --accent-50: #fcf1f2;
+  --accent-100: #f8e0e3;
+  --accent-200: #f0bfc5;
+  --accent-300: #e4949e;
+  --accent-400: #d56b79;
+  --accent-500: #c14b5d;
+  --accent-600: #a5394c;
+  --accent-700: #882e3f;
+  --accent-800: #702837;
+  --accent-900: #59222d;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+
+  --color-accent-50: var(--accent-50);
+  --color-accent-100: var(--accent-100);
+  --color-accent-200: var(--accent-200);
+  --color-accent-300: var(--accent-300);
+  --color-accent-400: var(--accent-400);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+  --color-accent-700: var(--accent-700);
+  --color-accent-800: var(--accent-800);
+  --color-accent-900: var(--accent-900);
+
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-pop: var(--shadow-pop);
+}
+
+/* ---------- Base ---------- */
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--accent-200);
+  color: var(--accent-900);
+}
+
+/* Native dropdown options follow the theme */
+option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ---------- Reusable component classes ---------- */
+
+@layer components {
+  /* Surfaces */
+  .card {
+    @apply rounded-2xl border border-line bg-surface shadow-card;
+  }
+  .card-hover {
+    @apply transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-px hover:border-line-strong hover:shadow-lift;
+  }
+  .inset-panel {
+    @apply rounded-xl border border-line bg-surface-2;
+  }
+
+  /* Typography */
+  .page-title {
+    @apply font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.02em] text-ink sm:text-[34px];
+    font-variation-settings: "opsz" 72;
+  }
+  .section-title {
+    @apply font-display text-lg font-semibold tracking-[-0.01em] text-ink;
+    font-variation-settings: "opsz" 36;
+  }
+  .eyebrow {
+    @apply text-[11px] font-bold tracking-[0.14em] text-muted uppercase;
+  }
+  .stat-number {
+    @apply font-sans font-extrabold tracking-[-0.03em] tabular-nums lining-nums;
+  }
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold whitespace-nowrap transition-[background-color,color,border-color,transform,box-shadow] duration-150 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45;
+  }
+  .btn-sm {
+    @apply h-8 rounded-lg px-3 text-xs;
+  }
+  .btn-primary {
+    @apply bg-accent-600 text-white shadow-[0_1px_0_rgba(255,255,255,0.15)_inset,0_6px_16px_-8px_var(--accent-600)] hover:bg-accent-700 dark:bg-accent-500 dark:hover:bg-accent-400;
+  }
+  .btn-secondary {
+    @apply border border-line bg-surface text-ink hover:border-line-strong hover:bg-surface-2;
+  }
+  .btn-ghost {
+    @apply text-ink-2 hover:bg-surface-3 hover:text-ink;
+  }
+  .btn-link {
+    @apply inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-accent-700 transition-colors hover:bg-accent-50 dark:text-accent-300 dark:hover:bg-accent-500/10;
+  }
+  .btn-danger {
+    @apply bg-rose-600 text-white hover:bg-rose-700;
+  }
+  .icon-btn {
+    @apply grid size-9 shrink-0 cursor-pointer place-items-center rounded-xl text-muted transition-[background-color,color,transform] duration-150 hover:bg-surface-3 hover:text-ink active:scale-90;
+  }
+  .icon-btn-danger {
+    @apply hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400;
+  }
+  .icon-btn-accent {
+    @apply hover:bg-accent-50 hover:text-accent-700 dark:hover:bg-accent-500/10 dark:hover:text-accent-300;
+  }
+
+  /* Chips & pills */
+  .chip {
+    @apply inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-bold whitespace-nowrap;
+  }
+  .chip-neutral {
+    @apply bg-surface-3 text-ink-2;
+  }
+  .chip-accent {
+    @apply bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-300;
+  }
+
+  /* Filter pills (semesters, courses, days) */
+  .pill {
+    @apply inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-xs font-semibold whitespace-nowrap text-ink-2 transition-[background-color,color,border-color,transform] duration-150 select-none hover:border-line-strong hover:text-ink active:scale-[0.97];
+  }
+  .pill-active {
+    @apply border-transparent bg-ink text-bg hover:border-transparent hover:text-bg;
+  }
+
+  /* Segmented control (Theory / Lab) */
+  .segmented {
+    @apply inline-flex rounded-xl border border-line bg-surface-2 p-1;
+  }
+  .seg-item {
+    @apply inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-bold text-muted transition-all duration-150 select-none hover:text-ink;
+  }
+  .seg-item-active {
+    @apply bg-surface text-ink shadow-card ring-1 ring-line;
+  }
+
+  /* Forms */
+  .field {
+    @apply w-full rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 text-sm text-ink transition-[border-color,box-shadow,background-color] duration-150 placeholder:text-muted/80 hover:border-line-strong focus:border-accent-500 focus:bg-surface focus:ring-4 focus:ring-accent-500/15 focus:outline-none;
+  }
+  .field-label {
+    @apply mb-1.5 block text-xs font-bold text-ink-2;
+  }
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(3px); }
+  30%, 50%, 70% { transform: translateX(-5px); }
+  40%, 60% { transform: translateX(5px); }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.animate-sheet-up {
+  animation: sheet-up 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out both;
+}
+.animate-slide-in-left {
+  animation: slide-in-left 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animate-shake {
+  animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

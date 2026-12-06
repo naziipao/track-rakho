@@ -124,16 +124,22 @@ export default function Modals({
   const isEditingCourse = Boolean(editingCourseId);
   const isEditingAssessment = Boolean(editingAssessmentId);
   const inputClass =
-    'w-full px-3.5 py-2.5 rounded-xl bg-stone-100/90 dark:bg-white/[0.06] border border-stone-200 dark:border-white/10 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-all';
+    'field';
 
   const categoryLabel =
     assessmentForm.type === 'Assignment' ? 'Assignment Type' : 'Exam Type';
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="w-full sm:max-w-md bg-white dark:bg-[#12151f] rounded-t-3xl sm:rounded-3xl border border-stone-200 dark:border-white/12 p-6 shadow-[0_24px_64px_rgba(0,0,0,0.65)]">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="font-bold text-lg tracking-tight">
+    <div
+      className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+    >
+      <div
+        className="animate-sheet-up max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] border border-line bg-surface p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-pop sm:max-w-md sm:rounded-[28px] sm:pb-6"
+      >
+        {/* Grab handle on phones */}
+        <div className="mx-auto -mt-2 mb-4 h-1 w-10 rounded-full bg-line-strong sm:hidden" />
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <h3 className="section-title text-xl">
             {activeModal === 'course' &&
               (isEditingCourse ? 'Edit Course' : 'Add Course to Semester')}
             {activeModal === 'routine' && 'Add Class to Routine'}
@@ -151,9 +157,9 @@ export default function Modals({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-xl bg-stone-100 dark:bg-white/[0.07] text-stone-500 dark:text-zinc-400 hover:bg-rose-500/15 hover:text-rose-500 dark:hover:bg-rose-500/20 dark:hover:text-rose-400 active:bg-rose-500/25 active:text-rose-500 active:scale-90 transition-all duration-150"
+            className="icon-btn bg-surface-3"
           >
-            <X className="w-4 h-4" />
+            <X className="size-4" />
           </button>
         </div>
 
@@ -161,7 +167,7 @@ export default function Modals({
         {activeModal === 'course' && (
           <form onSubmit={onAddCourse} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Semester Name
               </label>
               <input
@@ -181,7 +187,7 @@ export default function Modals({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+                <label className="field-label">
                   Course Code
                 </label>
                 <input
@@ -194,7 +200,7 @@ export default function Modals({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+                <label className="field-label">
                   Section
                 </label>
                 <input
@@ -208,7 +214,7 @@ export default function Modals({
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Course Title
               </label>
               <input
@@ -221,7 +227,7 @@ export default function Modals({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Faculty Initials
               </label>
               <input
@@ -234,7 +240,7 @@ export default function Modals({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Color Tag
               </label>
               <div className="flex gap-2.5 flex-wrap">
@@ -243,10 +249,9 @@ export default function Modals({
                     type="button"
                     key={color}
                     onClick={() => setCourseForm({ ...courseForm, color })}
-                    className={`w-7 h-7 rounded-full transition-all duration-150 active:scale-90 hover:scale-110 ${
-                      courseForm.color === color
-                        ? 'scale-125 ring-2 ring-offset-2 ring-teal-500 dark:ring-offset-[#12151f]'
-                        : ''
+                    aria-label={`Color ${color}`}
+                    className={`size-8 cursor-pointer rounded-full transition-all duration-150 hover:scale-110 active:scale-90 ${
+                      courseForm.color === color ? 'scale-110 ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''
                     }`}
                     style={{ backgroundColor: color }}
                   />
@@ -256,7 +261,7 @@ export default function Modals({
             <button
               type="submit"
               disabled={saving}
-              className="btn-tactile w-full py-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 disabled:opacity-50 text-white font-semibold text-sm mt-2 shadow-lg shadow-teal-500/25"
+              className="btn btn-primary mt-2 h-12 w-full text-[15px]"
             >
               {saving ? 'Saving...' : isEditingCourse ? 'Update Course' : 'Save Course'}
             </button>
@@ -267,7 +272,7 @@ export default function Modals({
         {activeModal === 'routine' && (
           <form onSubmit={onAddRoutine} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Select Course
               </label>
               <select
@@ -276,7 +281,7 @@ export default function Modals({
                 className={inputClass}
               >
                 {activeCourses.map((c) => (
-                  <option key={c.id} value={c.id} className="dark:bg-zinc-900">
+                  <option key={c.id} value={c.id}>
                     {c.code}
                     {c.section ? ` (Sec ${c.section})` : ''} — {c.name} ({c.faculty})
                   </option>
@@ -284,7 +289,7 @@ export default function Modals({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Day of Week
               </label>
               <select
@@ -293,7 +298,7 @@ export default function Modals({
                 className={inputClass}
               >
                 {DAYS_OF_WEEK.map((d) => (
-                  <option key={d} value={d} className="dark:bg-zinc-900">
+                  <option key={d} value={d}>
                     {d}
                   </option>
                 ))}
@@ -301,7 +306,7 @@ export default function Modals({
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+                <label className="field-label">
                   Start Time
                 </label>
                 <input
@@ -313,7 +318,7 @@ export default function Modals({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+                <label className="field-label">
                   End Time
                 </label>
                 <input
@@ -326,7 +331,7 @@ export default function Modals({
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Room Number
               </label>
               <input
@@ -341,7 +346,7 @@ export default function Modals({
             <button
               type="submit"
               disabled={saving}
-              className="btn-tactile w-full py-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 disabled:opacity-50 text-white font-semibold text-sm mt-2 shadow-lg shadow-teal-500/25"
+              className="btn btn-primary mt-2 h-12 w-full text-[15px]"
             >
               {saving ? 'Saving...' : 'Add to Schedule'}
             </button>
@@ -352,7 +357,7 @@ export default function Modals({
         {activeModal === 'assessment' && (
           <form onSubmit={onAddAssessment} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Course
               </label>
               <select
@@ -361,7 +366,7 @@ export default function Modals({
                 className={inputClass}
               >
                 {activeCourses.map((c) => (
-                  <option key={c.id} value={c.id} className="dark:bg-zinc-900">
+                  <option key={c.id} value={c.id}>
                     {c.code}
                     {c.section ? ` (Sec ${c.section})` : ''} — {c.name}
                   </option>
@@ -371,10 +376,10 @@ export default function Modals({
 
             {hasCategory && (
               <div>
-                <label className="block text-xs font-semibold mb-1.5 text-stone-600 dark:text-zinc-300">
+                <label className="field-label">
                   {categoryLabel}
                 </label>
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="segmented grid w-full grid-cols-2">
                   {(['Theory', 'Lab'] as AssessmentCategory[]).map((cat) => {
                     const selected = assessmentForm.category === cat;
                     return (
@@ -382,11 +387,7 @@ export default function Modals({
                         type="button"
                         key={cat}
                         onClick={() => setAssessmentForm({ ...assessmentForm, category: cat })}
-                        className={`btn-tactile py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all ${
-                          selected
-                            ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white border-teal-500 shadow-sm'
-                            : 'bg-stone-100/90 dark:bg-white/[0.06] text-stone-700 dark:text-zinc-300 border-stone-200 dark:border-white/10'
-                        }`}
+                        className={`seg-item h-9 ${selected ? 'seg-item-active' : ''}`}
                       >
                         {cat}
                       </button>
@@ -398,7 +399,7 @@ export default function Modals({
 
             {!isExam && (
               <div>
-                <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+                <label className="field-label">
                   Title / Number
                 </label>
                 <input
@@ -417,7 +418,7 @@ export default function Modals({
             )}
 
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 {isExam ? 'Exam Date & Time' : 'Date & Time / Deadline'}
               </label>
               <input
@@ -431,8 +432,8 @@ export default function Modals({
 
             {isExam && (
               <div>
-                <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
-                  Room Number <span className="text-stone-400 dark:text-zinc-500 font-normal">(optional)</span>
+                <label className="field-label">
+                  Room Number <span className="font-normal text-muted">(optional)</span>
                 </label>
                 <input
                   type="text"
@@ -449,7 +450,7 @@ export default function Modals({
             )}
 
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Syllabus / Topics
               </label>
               <textarea
@@ -470,7 +471,7 @@ export default function Modals({
             <button
               type="submit"
               disabled={saving}
-              className="btn-tactile w-full py-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 disabled:opacity-50 text-white font-semibold text-sm mt-2 shadow-lg shadow-teal-500/25"
+              className="btn btn-primary mt-2 h-12 w-full text-[15px]"
             >
               {saving
                 ? 'Saving...'
@@ -485,7 +486,7 @@ export default function Modals({
         {activeModal === 'note' && (
           <form onSubmit={onAddNote} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Course Tag
               </label>
               <select
@@ -493,9 +494,9 @@ export default function Modals({
                 onChange={(e) => setNoteForm({ ...noteForm, course_code: e.target.value })}
                 className={inputClass}
               >
-                <option value="General" className="dark:bg-zinc-900">General</option>
+                <option value="General">General</option>
                 {courses.map((c) => (
-                  <option key={c.id} value={c.code} className="dark:bg-zinc-900">
+                  <option key={c.id} value={c.code}>
                     {c.code}
                     {c.section ? ` (Sec ${c.section})` : ''} — {c.name}
                   </option>
@@ -503,7 +504,7 @@ export default function Modals({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Note Title
               </label>
               <input
@@ -516,7 +517,7 @@ export default function Modals({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1 text-stone-600 dark:text-zinc-300">
+              <label className="field-label">
                 Content
               </label>
               <textarea
@@ -531,7 +532,7 @@ export default function Modals({
             <button
               type="submit"
               disabled={saving}
-              className="btn-tactile w-full py-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 disabled:opacity-50 text-white font-semibold text-sm mt-2 shadow-lg shadow-teal-500/25"
+              className="btn btn-primary mt-2 h-12 w-full text-[15px]"
             >
               {saving ? 'Saving...' : 'Save Note'}
             </button>

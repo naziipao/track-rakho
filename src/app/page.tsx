@@ -730,11 +730,14 @@ export default function AcademicPlanner() {
   // --- AUTH LOADING & LOCK SCREEN ---
   if (authChecking) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6">
-        <div className="w-9 h-9 border-4 border-teal-500 border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-          Loading Track Rakho...
-        </p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-bg p-6">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/logo.svg?v=2"
+          alt=""
+          className="size-12 animate-pulse rounded-2xl object-cover shadow-lift ring-1 ring-line"
+        />
+        <p className="text-sm font-semibold text-muted">Loading Track Rakho…</p>
       </div>
     );
   }
@@ -762,9 +765,9 @@ export default function AcademicPlanner() {
   // --- MAIN APP SHELL ---
   return (
     <div
-      className={`min-h-screen ${
+      className={`min-h-screen bg-bg ${
         activeCategorizedType ? 'pb-36' : 'pb-24'
-      } md:pb-8 flex flex-col md:flex-row`}
+      } md:pb-10 flex flex-col md:flex-row`}
     >
       <Sidebar
         activeTab={activeTab}
@@ -797,20 +800,24 @@ export default function AcademicPlanner() {
       />
 
       <main className="flex-1 md:pl-64">
-        <div className="max-w-5xl mx-auto p-4 sm:p-6 md:p-8">
+        <div key={activeTab} className="animate-fade-up mx-auto max-w-6xl px-4 py-6 sm:px-6 md:px-10 md:py-10">
           {!loading && courses.length === 0 && (
-            <div className="mb-6 p-6 rounded-2xl bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-xl shadow-teal-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 font-bold text-lg">
-                  <Sparkles className="w-5 h-5" /> Welcome to Track Rakho!
+            <div className="relative mb-8 flex flex-col items-start justify-between gap-4 overflow-hidden rounded-3xl bg-accent-700 p-6 text-white shadow-lift sm:flex-row sm:items-center dark:bg-accent-800">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 -right-10 size-56 rounded-full bg-white/10 blur-2xl"
+              />
+              <div className="relative">
+                <div className="flex items-center gap-2 font-display text-xl font-semibold">
+                  <Sparkles className="size-5" /> Welcome to Track Rakho!
                 </div>
-                <p className="text-teal-50 text-sm mt-1">
+                <p className="mt-1.5 max-w-lg text-sm text-white/80">
                   Start by adding your semester name and courses (code, section, title, and faculty initials).
                 </p>
               </div>
               <button
                 onClick={() => openAddCourseModal()}
-                className="btn-tactile shrink-0 px-4 py-2.5 rounded-xl bg-white text-teal-700 font-semibold text-sm shadow-md hover:bg-teal-50"
+                className="btn relative shrink-0 bg-white text-accent-800 hover:bg-white/90"
               >
                 + Add First Course
               </button>

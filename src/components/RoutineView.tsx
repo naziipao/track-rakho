@@ -1,9 +1,10 @@
 'use client';
 
 import React from 'react';
-import { Plus, MapPin, User, Trash2 } from 'lucide-react';
+import { Plus, MapPin, User, Trash2, CalendarRange } from 'lucide-react';
 import { DAYS_OF_WEEK, Routine } from '@/lib/types';
-import { formatTime12Hour } from '@/lib/helpers';
+import { formatTime12Hour, timeToMinutes } from '@/lib/helpers';
+import { EmptyState, PageHeader } from '@/components/ui';
 
 interface RoutineViewProps {
   visibleRoutines: Routine[];
@@ -26,25 +27,35 @@ export default function RoutineView({
 }: RoutineViewProps) {
   const dayRoutines = visibleRoutines.filter((r) => r.day_of_week === selectedDay);
 
+  // Total hours of class on the selected day (just for the summary line)
+  const totalMinutes = dayRoutines.reduce(
+    (sum, r) => sum + Math.max(0, timeToMinutes(r.end_time) - timeToMinutes(r.start_time)),
+    0
+  );
+  const hoursLabel =
+    totalMinutes >= 60
+      ? `${Math.floor(totalMinutes / 60)}h${totalMinutes % 60 ? ` ${totalMinutes % 60}m` : ''}`
+      : `${totalMinutes}m`;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Weekly Class Routine</h2>
-          <p className="text-xs text-stone-500 dark:text-zinc-400 mt-0.5">
-            Tap a day to view or manage your scheduled classes.
-          </p>
-        </div>
-        <button
-          onClick={() => onOpenAddRoutine(selectedDay)}
-          disabled={activeCoursesCount === 0}
-          className="btn-tactile px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 disabled:opacity-40 text-white text-sm font-medium flex items-center justify-center gap-1.5 shadow-lg shadow-teal-500/25"
-        >
-          <Plus className="w-4 h-4" /> Add Class Slot
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="Schedule"
+        title="Weekly routine"
+        subtitle="Tap a day to view or manage your scheduled classes."
+        action={
+          <button
+            onClick={() => onOpenAddRoutine(selectedDay)}
+            disabled={activeCoursesCount === 0}
+            className="btn btn-primary"
+          >
+            <Plus className="size-4" /> Add Class Slot
+          </button>
+        }
+      />
 
-      <div className="flex gap-2 overflow-x-auto pb-2">
+      {/* Week strip */}
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-7 sm:px-0">
         {DAYS_OF_WEEK.map((day) => {
           const count = visibleRoutines.filter((r) => r.day_of_week === day).length;
           const isSelected = selectedDay === day;
@@ -53,95 +64,96 @@ export default function RoutineView({
             <button
               key={day}
               onClick={() => setSelectedDay(day)}
-              className={`btn-tactile px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 border ${
+              className={`relative flex min-w-[64px] cursor-pointer flex-col items-center gap-1.5 rounded-2xl border px-3 py-3 transition-all duration-150 active:scale-95 ${
                 isSelected
-                  ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white border-teal-500 shadow-md shadow-teal-500/25'
-                  : 'card-surface text-stone-700 dark:text-zinc-300 hover:border-teal-500/45 hover:bg-teal-500/5 dark:hover:bg-white/[0.08]'
+                  ? 'border-transparent bg-ink text-bg shadow-lift'
+                  : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink'
               }`}
             >
-              <span>{day.slice(0, 3)}</span>
+              <span className="text-[11px] font-bold tracking-[0.1em] uppercase">{day.slice(0, 3)}</span>
+              <span className="stat-number text-xl leading-none">{count}</span>
+              <span className={`text-[10px] font-semibold ${isSelected ? 'text-bg/60' : 'text-muted'}`}>
+                {count === 1 ? 'class' : 'classes'}
+              </span>
               {isToday && (
                 <span
-                  className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-teal-500'}`}
-                />
-              )}
-              {count > 0 && (
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full ${
-                    isSelected
-                      ? 'bg-white/20 text-white'
-                      : 'bg-stone-200/80 dark:bg-white/[0.08] text-stone-600 dark:text-zinc-300'
+                  className={`absolute top-2 right-2 size-1.5 rounded-full ${
+                    isSelected ? 'bg-accent-300' : 'bg-accent-500'
                   }`}
-                >
-                  {count}
-                </span>
+                />
               )}
             </button>
           );
         })}
       </div>
 
-      <div className="space-y-3">
-        {dayRoutines.length === 0 ? (
-          <div className="p-12 rounded-2xl card-surface text-center">
-            <p className="text-sm font-medium text-stone-600 dark:text-zinc-300">
-              No classes added for {selectedDay}.
-            </p>
-            <p className="text-xs text-stone-400 dark:text-zinc-500 mt-1">
-              Click &ldquo;Add Class Slot&rdquo; above to build your schedule.
-            </p>
-          </div>
-        ) : (
-          dayRoutines.map((cls) => (
-            <div
-              key={cls.id}
-              className="p-5 rounded-2xl card-surface hover:border-teal-500/40 dark:hover:border-teal-400/35 hover:shadow-[0_12px_36px_rgba(20,184,166,0.1)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div className="flex items-start gap-4">
-                <div
-                  className="w-2 h-12 rounded-full shrink-0 shadow-sm"
-                  style={{ backgroundColor: cls.courses?.color || '#14b8a6' }}
+      <div className="flex items-baseline justify-between">
+        <h3 className="section-title">
+          {selectedDay}
+          {selectedDay === todayName && <span className="ml-2 align-middle chip chip-accent">Today</span>}
+        </h3>
+        {dayRoutines.length > 0 && (
+          <span className="text-xs font-semibold text-muted">
+            {dayRoutines.length} {dayRoutines.length === 1 ? 'class' : 'classes'} · {hoursLabel}
+          </span>
+        )}
+      </div>
+
+      {dayRoutines.length === 0 ? (
+        <EmptyState
+          icon={CalendarRange}
+          title={`No classes added for ${selectedDay}.`}
+          text={<>Click &ldquo;Add Class Slot&rdquo; above to build your schedule.</>}
+        />
+      ) : (
+        <div className="space-y-3">
+          {dayRoutines.map((cls) => (
+            <div key={cls.id} className="card card-hover group flex items-stretch overflow-hidden">
+              {/* Time block */}
+              <div className="flex w-[88px] shrink-0 flex-col items-center justify-center gap-0.5 border-r border-line bg-surface-2 px-2 py-4 text-center sm:w-[104px]">
+                <span className="text-sm font-extrabold text-ink tabular-nums">
+                  {formatTime12Hour(cls.start_time)}
+                </span>
+                <span className="h-3 w-px bg-line-strong" />
+                <span className="text-xs font-semibold text-muted tabular-nums">
+                  {formatTime12Hour(cls.end_time)}
+                </span>
+              </div>
+
+              <div className="flex min-w-0 flex-1 items-center gap-3 p-4">
+                <span
+                  className="h-10 w-1 shrink-0 rounded-full"
+                  style={{ backgroundColor: cls.courses?.color || 'var(--accent-500)' }}
                 />
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-base">{cls.courses?.code}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-base font-extrabold tracking-tight">{cls.courses?.code}</span>
                     {cls.courses?.section && (
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-stone-100/90 dark:bg-white/[0.08] text-stone-700 dark:text-zinc-200 border border-stone-200/70 dark:border-white/10">
-                        Sec {cls.courses.section}
-                      </span>
+                      <span className="chip chip-neutral">Sec {cls.courses.section}</span>
                     )}
-                    <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-teal-500/12 dark:bg-teal-400/15 text-teal-700 dark:text-teal-300 border border-teal-500/25">
-                      {formatTime12Hour(cls.start_time)} – {formatTime12Hour(cls.end_time)}
-                    </span>
                   </div>
-                  <p className="text-sm text-stone-600 dark:text-zinc-400 mt-0.5">
-                    {cls.courses?.name}
-                  </p>
-                  <div className="flex items-center gap-4 mt-2 text-xs font-medium text-stone-500 dark:text-zinc-400">
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-teal-500" /> Room:{' '}
-                      <strong className="text-stone-700 dark:text-zinc-200">{cls.room}</strong>
+                  <p className="truncate text-sm text-muted">{cls.courses?.name}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-ink-2">
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="size-3.5 text-muted" /> Room {cls.room}
                     </span>
-                    <span className="flex items-center gap-1">
-                      <User className="w-3.5 h-3.5 text-emerald-500" /> Faculty:{' '}
-                      <strong className="text-stone-700 dark:text-zinc-200">
-                        {cls.courses?.faculty}
-                      </strong>
+                    <span className="flex items-center gap-1.5">
+                      <User className="size-3.5 text-muted" /> {cls.courses?.faculty}
                     </span>
                   </div>
                 </div>
+                <button
+                  onClick={() => onDeleteRoutine(cls.id)}
+                  className="icon-btn icon-btn-danger"
+                  title="Remove class"
+                >
+                  <Trash2 className="size-4" />
+                </button>
               </div>
-              <button
-                onClick={() => onDeleteRoutine(cls.id)}
-                className="btn-tactile self-end sm:self-center p-2.5 rounded-xl text-stone-400 dark:text-zinc-400 hover:text-rose-500 dark:hover:text-rose-400 hover:bg-rose-500/12 active:bg-rose-500/25 active:text-rose-500"
-                title="Remove class"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
             </div>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
