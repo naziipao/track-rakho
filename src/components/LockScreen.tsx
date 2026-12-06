@@ -61,7 +61,7 @@ export default function LockScreen({
         <img
           src="/logo.svg?v=3"
           alt="Track Rakho"
-          className="mx-auto mb-5 size-16 drop-shadow-[0_8px_16px_rgba(20,56,44,0.3)]"
+          className="mx-auto mb-5 size-16 drop-shadow-[0_8px_16px_rgba(28,29,79,0.3)]"
         />
 
         <h1 className="page-title text-[30px] sm:text-[30px]">Track Rakho</h1>

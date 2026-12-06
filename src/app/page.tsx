@@ -826,7 +826,7 @@ export default function AcademicPlanner() {
         <img
           src="/logo.svg?v=3"
           alt=""
-          className="size-14 animate-pulse drop-shadow-[0_8px_16px_rgba(20,56,44,0.3)]"
+          className="size-14 animate-pulse drop-shadow-[0_8px_16px_rgba(28,29,79,0.3)]"
         />
         <p className="text-sm font-semibold text-muted">Loading Track Rakho…</p>
       </div>

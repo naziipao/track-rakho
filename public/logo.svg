@@ -1,33 +1,66 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2f7f60"/>
-      <stop offset="1" stop-color="#14382c"/>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2f7a"/>
+      <stop offset="0.55" stop-color="#1c1d4f"/>
+      <stop offset="1" stop-color="#120f33"/>
     </linearGradient>
-    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
-      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    <radialGradient id="glow" cx="0.28" cy="0.2" r="0.75">
+      <stop offset="0" stop-color="#8b6cff" stop-opacity="0.55"/>
+      <stop offset="0.6" stop-color="#8b6cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="warm" cx="0.85" cy="0.95" r="0.6">
+      <stop offset="0" stop-color="#ff7a59" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ff7a59" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="arc" x1="1" y1="0.15" x2="0" y2="0.85">
+      <stop offset="0" stop-color="#ffd166"/>
+      <stop offset="0.5" stop-color="#ff9a5a"/>
+      <stop offset="1" stop-color="#ff5e7e"/>
     </linearGradient>
-    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#fffdf8"/>
-      <stop offset="1" stop-color="#efe9dc"/>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dcd6ff"/>
     </linearGradient>
-    <filter id="drop" x="-20%" y="-20%" width="140%" height="150%">
-      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#08201a" flood-opacity="0.45"/>
+    <linearGradient id="fold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b9b0ff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#b9b0ff" stop-opacity="0.55"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#06041a" flood-opacity="0.55"/>
+    </filter>
+    <filter id="bloom" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="9" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
+
   <!-- tile -->
-  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-  <rect width="512" height="512" rx="116" fill="url(#shine)"/>
-  <!-- planner page -->
-  <g filter="url(#drop)">
-    <rect x="112" y="132" width="288" height="268" rx="52" fill="url(#page)"/>
-    <!-- header band -->
-    <path d="M112 184a52 52 0 0 1 52-52h184a52 52 0 0 1 52 52v22H112z" fill="#e9b15e"/>
+  <rect class="tile" width="512" height="512" rx="116" fill="url(#tile)"/>
+  <rect class="tile" width="512" height="512" rx="116" fill="url(#glow)"/>
+  <rect class="tile" width="512" height="512" rx="116" fill="url(#warm)"/>
+  <rect class="tile" x="3" y="3" width="506" height="506" rx="113" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="6"/>
+
+  <!-- artwork -->
+  <g id="art">
+    <!-- progress ring: faint track + glowing 3/4 arc -->
+    <circle cx="256" cy="262" r="150" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="30"/>
+    <circle cx="256" cy="262" r="150" fill="none" stroke="url(#arc)" stroke-width="30" stroke-linecap="round"
+            stroke-dasharray="707 942.5" transform="rotate(-90 256 262)" filter="url(#bloom)"/>
+    <!-- marker at the end of the arc -->
+    <circle cx="106" cy="262" r="24" fill="#fff6e6" filter="url(#bloom)"/>
+    <circle cx="106" cy="262" r="11" fill="#ff5e7e"/>
+
+    <!-- bookmark ribbon -->
+    <g filter="url(#soft)">
+      <path d="M200 168a16 16 0 0 1 16-16h80a16 16 0 0 1 16 16v196l-56-40-56 40z" fill="url(#ribbon)"/>
+      <path d="M256 152h40a16 16 0 0 1 16 16v196l-56-40z" fill="url(#fold)"/>
+    </g>
+    <!-- little line marks on the ribbon (like a page being tracked) -->
+    <rect x="226" y="196" width="60" height="12" rx="6" fill="#2a2f7a" opacity="0.85"/>
+    <rect x="226" y="222" width="40" height="12" rx="6" fill="#2a2f7a" opacity="0.45"/>
+
+    <!-- sparkle -->
+    <path d="M352 150c4 22 10 28 32 32-22 4-28 10-32 32-4-22-10-28-32-32 22-4 28-10 32-32z" fill="#ffd166" filter="url(#bloom)"/>
   </g>
-  <!-- binder rings -->
-  <rect x="178" y="98" width="34" height="78" rx="17" fill="#fffdf8" stroke="#1d5a45" stroke-width="12"/>
-  <rect x="300" y="98" width="34" height="78" rx="17" fill="#fffdf8" stroke="#1d5a45" stroke-width="12"/>
-  <!-- check -->
-  <path d="M188 300l46 46 92-96" fill="none" stroke="#256a51" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

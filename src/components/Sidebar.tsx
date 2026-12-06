@@ -177,7 +177,7 @@ function Brand({ onClick, size = 'md' }: { onClick: () => void; size?: 'sm' | 'm
       <img
         src="/logo.svg?v=3"
         alt="Track Rakho"
-        className={`${size === 'sm' ? 'size-8' : 'size-9'} shrink-0 drop-shadow-[0_2px_4px_rgba(20,56,44,0.25)]`}
+        className={`${size === 'sm' ? 'size-8' : 'size-9'} shrink-0 drop-shadow-[0_2px_4px_rgba(28,29,79,0.25)]`}
       />
       <span className={`leading-none ${size === 'sm' ? 'hidden min-[400px]:block' : ''}`}>
         <span
