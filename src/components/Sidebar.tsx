@@ -541,7 +541,7 @@ export function MobileHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-30 w-full border-b border-line bg-bg/85 px-3 py-2.5 backdrop-blur-xl md:hidden">
+      <header className="sticky top-0 z-30 w-full border-b border-line bg-bg/85 px-3 py-2.5 backdrop-blur-md md:hidden">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <button
@@ -652,7 +652,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       {/* Theory / Lab picker for Assignment, Midterm and Final */}
       {openSubMenu && activeTab === openSubMenu && categoryFilters && onSelectCategorizedAssessment && (
