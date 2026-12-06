@@ -12,6 +12,9 @@ import {
   BookOpenCheck,
   GraduationCap,
   X,
+  CloudOff,
+  RefreshCw,
+  CloudUpload,
 } from 'lucide-react';
 import { Assessment, AssessmentType } from '@/lib/types';
 import { getCountdownBadge, TYPE_TONES } from '@/lib/helpers';
@@ -219,4 +222,91 @@ export function ConfirmDoneDialog({
       </div>
     </div>
   );
+}
+
+// ---------- "Saved offline" badge for items not synced yet ----------
+export function PendingBadge({ item }: { item: { _pending?: boolean; _savedAt?: string } }) {
+  if (!item._pending) return null;
+
+  const saved = item._savedAt ? new Date(item._savedAt) : null;
+  let timeLabel = '';
+  if (saved) {
+    const isToday = saved.toDateString() === new Date().toDateString();
+    timeLabel = saved.toLocaleString('en-US', {
+      ...(isToday ? {} : { month: 'short', day: 'numeric' }),
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  }
+
+  return (
+    <span
+      title="Saved on this device. It will be sent to the database when you're online."
+      className="inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/12 dark:text-amber-300 dark:ring-amber-500/25"
+    >
+      <CloudOff className="size-3" />
+      Saved offline{timeLabel ? ` · ${timeLabel}` : ''}
+    </span>
+  );
+}
+
+// ---------- Bar at the top that shows offline / syncing state ----------
+export function SyncStatusBar({
+  online,
+  waiting,
+  syncing,
+  justSynced,
+  onSyncNow,
+}: {
+  online: boolean;
+  waiting: number;
+  syncing: boolean;
+  justSynced: boolean;
+  onSyncNow: () => void;
+}) {
+  const changesText = `${waiting} ${waiting === 1 ? 'change' : 'changes'}`;
+
+  if (!online) {
+    return (
+      <div className="animate-fade-in mb-6 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm text-amber-900 backdrop-blur-sm dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200">
+        <CloudOff className="size-5 shrink-0" />
+        <p>
+          <span className="font-bold">You&apos;re offline.</span>{' '}
+          {waiting > 0
+            ? `${changesText} saved on this device. They'll sync automatically when you're back online.`
+            : 'You can still view and add everything. Changes will sync when you reconnect.'}
+        </p>
+      </div>
+    );
+  }
+
+  if (waiting > 0 || syncing) {
+    return (
+      <div className="animate-fade-in mb-6 flex items-center justify-between gap-3 rounded-2xl border border-accent-200 bg-accent-50/90 px-4 py-3 text-sm text-accent-900 backdrop-blur-sm dark:border-accent-500/25 dark:bg-accent-500/10 dark:text-accent-200">
+        <span className="flex items-center gap-3">
+          <RefreshCw className={`size-5 shrink-0 ${syncing ? 'animate-spin' : ''}`} />
+          <span>
+            <span className="font-bold">{syncing ? 'Syncing…' : 'Waiting to sync.'}</span> {changesText} not
+            saved to the database yet.
+          </span>
+        </span>
+        {!syncing && (
+          <button type="button" onClick={onSyncNow} className="btn btn-sm btn-secondary shrink-0">
+            Sync now
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (justSynced) {
+    return (
+      <div className="animate-fade-in mb-6 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-sm font-semibold text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
+        <CloudUpload className="size-5 shrink-0" />
+        All changes synced.
+      </div>
+    );
+  }
+
+  return null;
 }

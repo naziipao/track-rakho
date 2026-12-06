@@ -21,6 +21,7 @@ import {
 } from '@/lib/types';
 import { formatTime12Hour, timeToMinutes, TYPE_TONES } from '@/lib/helpers';
 import {
+  PendingBadge,
   ConfirmDoneDialog,
   DateTile,
   DoneToggle,
@@ -343,6 +344,7 @@ export default function TodayView({
                             {cls.courses?.section && (
                               <span className="chip chip-neutral h-5">Sec {cls.courses.section}</span>
                             )}
+                            <PendingBadge item={cls} />
                           </div>
                           <p className="mt-0.5 truncate text-xs text-muted">{cls.courses?.name}</p>
                         </div>
@@ -455,6 +457,7 @@ export default function TodayView({
                               </div>
 
                               <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                <PendingBadge item={item} />
                                 <TypeChip type={item.type} onClick={() => setActiveTab(item.type)} />
                                 {(item.type === 'Assignment' || isExam) && item.category && (
                                   <span className="chip chip-accent">{item.category}</span>

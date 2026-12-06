@@ -3,7 +3,7 @@
 import React from 'react';
 import { Plus, Trash2, User, Pencil, Library } from 'lucide-react';
 import { Course } from '@/lib/types';
-import { EmptyState, PageHeader } from '@/components/ui';
+import { PendingBadge, EmptyState, PageHeader } from '@/components/ui';
 
 interface CoursesViewProps {
   courses: Course[];
@@ -121,6 +121,7 @@ export default function CoursesView({
                     <div className="relative mt-4 flex flex-wrap items-center gap-2">
                       <span className="text-sm font-extrabold tracking-tight">{course.code}</span>
                       {course.section && <span className="chip chip-neutral">Sec {course.section}</span>}
+                      <PendingBadge item={course} />
                     </div>
                     <h4 className="relative mt-1 font-display text-lg leading-snug font-semibold tracking-[-0.01em]">
                       {course.name}

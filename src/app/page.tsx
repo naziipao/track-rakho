@@ -4,6 +4,28 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Sparkles } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import {
+  ALL_TABLES,
+  applyChanges,
+  emptySnapshot,
+  loadOutbox,
+  makeId,
+  PendingChange,
+  replaceTempId,
+  Row,
+  RowId,
+  saveOutbox,
+  sendChange,
+  Snapshot,
+  TableName,
+} from '@/lib/offlineSync';
+import {
+  checkPinOffline,
+  clearUnlocked,
+  isUnlockedOffline,
+  markUnlocked,
+  rememberPin,
+} from '@/lib/offlinePin';
+import {
   Assessment,
   AssessmentCategory,
   AssessmentType,
@@ -31,15 +53,12 @@ import AttendanceView from '@/components/AttendanceView';
 import NotesView from '@/components/NotesView';
 import CoursesView from '@/components/CoursesView';
 import Modals from '@/components/Modals';
+import { SyncStatusBar } from '@/components/ui';
 
 const DATA_CACHE_KEY = 'uniflow_data_cache_v1';
 const SESSION_HINT_KEY = 'uniflow_session_hint';
 
-// The five tables the planner reads. After a change we only reload the
-// table(s) that actually changed instead of all five.
-type TableName = 'courses' | 'routines' | 'assessments' | 'notes' | 'attendances';
-const ALL_TABLES: TableName[] = ['courses', 'routines', 'assessments', 'notes', 'attendances'];
-
+// After a change we only reload the table(s) that actually changed.
 const queryTable = (table: TableName) => {
   switch (table) {
     case 'courses':
@@ -69,6 +88,7 @@ export default function AcademicPlanner() {
   const [authChecking, setAuthChecking] = useState<boolean>(true);
   const [pinInput, setPinInput] = useState<string>('');
   const [pinError, setPinError] = useState<boolean>(false);
+  const [pinErrorText, setPinErrorText] = useState<string>('Wrong password');
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [darkMode, setDarkMode] = useState<boolean>(false);
 
@@ -82,23 +102,30 @@ export default function AcademicPlanner() {
     Final: 'Theory',
   });
   const [loading, setLoading] = useState<boolean>(true);
-  const [saving, setSaving] = useState<boolean>(false);
+  // Saving is instant now (changes go to the on-device waiting list first)
+  const saving = false;
 
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [routines, setRoutines] = useState<Routine[]>([]);
-  const [assessments, setAssessments] = useState<Assessment[]>([]);
-  const [attendances, setAttendances] = useState<Attendance[]>([]);
-  const [notes, setNotes] = useState<Note[]>([]);
+  // --- DATA (works offline) ---
+  // serverData = the last copy we got from Supabase (also cached on the device)
+  // outbox     = changes made on this device that haven't reached Supabase yet
+  // What you see on screen = serverData with the outbox changes laid on top.
+  const [serverData, setServerData] = useState<Snapshot>(emptySnapshot);
+  const [outbox, setOutbox] = useState<PendingChange[]>([]);
+  const serverDataRef = useRef<Snapshot>(emptySnapshot());
+  const outboxRef = useRef<PendingChange[]>([]);
+  const syncingRef = useRef(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
+  const [justSynced, setJustSynced] = useState(false);
 
-  // Latest copy of every table, used to write the offline cache even when
-  // only one table was reloaded.
-  const latestDataRef = useRef<Record<TableName, unknown[]>>({
-    courses: [],
-    routines: [],
-    assessments: [],
-    notes: [],
-    attendances: [],
-  });
+  const shownData = useMemo(() => applyChanges(serverData, outbox), [serverData, outbox]);
+  const courses = shownData.courses as Course[];
+  const routines = shownData.routines as Routine[];
+  const assessments = shownData.assessments as Assessment[];
+  const attendances = shownData.attendances as Attendance[];
+  const notes = shownData.notes as Note[];
 
   // --- DATE & FILTERS ---
   const [todayName, setTodayName] = useState<string>('Sunday');
@@ -163,35 +190,26 @@ export default function AcademicPlanner() {
       setActiveSemester(savedSemester);
     }
 
+    // Show the copy saved on this device straight away (this is what makes
+    // everything visible offline), plus any changes still waiting to sync.
     try {
       const cachedRaw = localStorage.getItem(DATA_CACHE_KEY);
       if (cachedRaw) {
         const cached = JSON.parse(cachedRaw);
-        if (Array.isArray(cached.courses)) {
-          setCourses(cached.courses);
-          if (cached.courses.length > 0) {
-            setRoutineForm((prev) => ({
-              ...prev,
-              course_id: prev.course_id || cached.courses[0].id,
-            }));
-            setAssessmentForm((prev) => ({
-              ...prev,
-              course_id: prev.course_id || cached.courses[0].id,
-            }));
-          }
-        }
-        if (Array.isArray(cached.routines)) setRoutines(cached.routines);
-        if (Array.isArray(cached.assessments)) setAssessments(cached.assessments);
-        if (Array.isArray(cached.notes)) setNotes(cached.notes);
-        if (Array.isArray(cached.attendances)) setAttendances(cached.attendances);
+        const snapshot = emptySnapshot();
         ALL_TABLES.forEach((t) => {
-          if (Array.isArray(cached[t])) latestDataRef.current[t] = cached[t];
+          if (Array.isArray(cached[t])) snapshot[t] = cached[t];
         });
+        serverDataRef.current = snapshot;
+        setServerData(snapshot);
         setLoading(false);
       }
     } catch {
       // Ignore malformed cache
     }
+    const savedOutbox = loadOutbox();
+    outboxRef.current = savedOutbox;
+    setOutbox(savedOutbox);
 
     if (sessionStorage.getItem(SESSION_HINT_KEY) === '1') {
       setIsUnlocked(true);
@@ -211,10 +229,14 @@ export default function AcademicPlanner() {
           sessionStorage.setItem(SESSION_HINT_KEY, '1');
         } else {
           sessionStorage.removeItem(SESSION_HINT_KEY);
+          clearUnlocked();
         }
       } catch {
-        setIsUnlocked(false);
-        sessionStorage.removeItem(SESSION_HINT_KEY);
+        // Couldn't reach the server (offline). Stay unlocked if the PIN was
+        // entered within the last hour on this device, otherwise lock.
+        const stillUnlocked = isUnlockedOffline();
+        setIsUnlocked(stillUnlocked);
+        if (!stillUnlocked) sessionStorage.removeItem(SESSION_HINT_KEY);
       } finally {
         setAuthChecking(false);
       }
@@ -339,13 +361,35 @@ export default function AcademicPlanner() {
     setActiveModal('assessment');
   };
 
+  // --- SAVING DATA ON THE DEVICE ---
+  const updateServerData = (next: Snapshot) => {
+    serverDataRef.current = next;
+    setServerData(next);
+    try {
+      localStorage.setItem(DATA_CACHE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  const updateOutbox = (next: PendingChange[]) => {
+    outboxRef.current = next;
+    setOutbox(next);
+    saveOutbox(next);
+  };
+
   // --- FETCH DATA (all tables, or only the ones that changed) ---
   const fetchTables = async (tables: TableName[] = ALL_TABLES) => {
+    if (!navigator.onLine) {
+      setLoading(false); // offline: keep showing the copy on this device
+      return;
+    }
     if (!localStorage.getItem(DATA_CACHE_KEY)) {
       setLoading(true);
     }
     try {
       const results = await Promise.all(tables.map((t) => queryTable(t)));
+      const next = { ...serverDataRef.current };
 
       results.forEach((res, i) => {
         const table = tables[i];
@@ -353,32 +397,10 @@ export default function AcademicPlanner() {
           console.error(`${table} fetch error:`, res.error);
           return;
         }
-        if (!res.data) return;
-        latestDataRef.current[table] = res.data;
-
-        if (table === 'courses') {
-          const data = res.data as Course[];
-          setCourses(data);
-          if (data.length > 0) {
-            setRoutineForm((prev) => ({ ...prev, course_id: prev.course_id || data[0].id }));
-            setAssessmentForm((prev) => ({ ...prev, course_id: prev.course_id || data[0].id }));
-          }
-        } else if (table === 'routines') {
-          setRoutines(res.data as Routine[]);
-        } else if (table === 'assessments') {
-          setAssessments(res.data as Assessment[]);
-        } else if (table === 'notes') {
-          setNotes(res.data as Note[]);
-        } else if (table === 'attendances') {
-          setAttendances(res.data as Attendance[]);
-        }
+        if (res.data) next[table] = res.data as Row[];
       });
 
-      try {
-        localStorage.setItem(DATA_CACHE_KEY, JSON.stringify(latestDataRef.current));
-      } catch {
-        // Ignore storage quota errors
-      }
+      updateServerData(next);
     } catch (error) {
       console.error('Error fetching planner data:', error);
     } finally {
@@ -388,10 +410,101 @@ export default function AcademicPlanner() {
 
   const fetchAllData = () => fetchTables(ALL_TABLES);
 
+  // --- SYNC: send the waiting changes to Supabase, oldest first ---
+  const syncNow = async () => {
+    if (syncingRef.current || outboxRef.current.length === 0 || !navigator.onLine) return;
+    syncingRef.current = true;
+    setIsSyncing(true);
+
+    const changedTables = new Set<TableName>();
+    const problems: string[] = [];
+    let syncedCount = 0;
+
+    while (outboxRef.current.length > 0) {
+      const change = outboxRef.current[0];
+      const res = await sendChange(change);
+
+      // No connection (or server busy): stop here, try again later
+      if (res.result === 'retry') break;
+
+      let rest = outboxRef.current.slice(1);
+      if (res.result === 'done') {
+        let saved = change;
+        // Number-id tables: the server picked the real id, so swap it in
+        if (res.newId !== undefined && change.kind === 'insert') {
+          saved = { ...change, rowId: res.newId };
+          rest = replaceTempId(rest, change.table, change.rowId, res.newId);
+        }
+        // Put it in our copy of the server data, so it doesn't flicker
+        updateServerData(applyChanges(serverDataRef.current, [saved], false));
+        syncedCount++;
+      } else {
+        problems.push(`• ${change.kind} in ${change.table}: ${res.message}`);
+      }
+
+      changedTables.add(change.table);
+      if (change.table === 'courses') ALL_TABLES.forEach((t) => changedTables.add(t));
+      updateOutbox(rest);
+    }
+
+    syncingRef.current = false;
+    setIsSyncing(false);
+
+    if (changedTables.size > 0) await fetchTables(Array.from(changedTables));
+    if (syncedCount > 0 && outboxRef.current.length === 0) {
+      setJustSynced(true);
+      setTimeout(() => setJustSynced(false), 3000);
+    }
+    if (problems.length > 0) {
+      alert(
+        `Some changes could not be saved to the database, so they were undone:\n\n${problems.join('\n')}`
+      );
+    }
+  };
+
+  // Add a change to the waiting list and try to send it right away
+  const queueChange = (
+    table: TableName,
+    kind: PendingChange['kind'],
+    rowId: RowId,
+    data?: Record<string, unknown>
+  ) => {
+    updateOutbox([
+      ...outboxRef.current,
+      { changeId: makeId(), table, kind, rowId, data, savedAt: new Date().toISOString() },
+    ]);
+    void syncNow();
+  };
+
+  // Keep track of online / offline, and sync when the connection comes back
+  useEffect(() => {
+    const goOnline = () => {
+      setIsOnline(true);
+      void syncNow().then(() => fetchAllData());
+    };
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+
+    // Also retry every 20 seconds in case a send failed on a weak connection
+    const retry = setInterval(() => {
+      if (navigator.onLine && outboxRef.current.length > 0) void syncNow();
+    }, 20_000);
+
+    void syncNow();
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+      clearInterval(retry);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (isUnlocked) {
       fetchAllData();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isUnlocked]);
 
   // --- DERIVED SEMESTER LIST & ACTIVE COURSES ---
@@ -448,16 +561,33 @@ export default function AcademicPlanner() {
       });
 
       if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        // keep a hashed copy so the PIN also works offline next time
+        await rememberPin(pin);
+        markUnlocked(data.expiresAt);
         sessionStorage.setItem(SESSION_HINT_KEY, '1');
         setIsUnlocked(true);
         setPinError(false);
         setPinInput('');
       } else {
+        setPinErrorText('Wrong password');
         setPinError(true);
         setPinInput('');
       }
     } catch {
-      setPinError(true);
+      // No internet: check the PIN against the copy saved on this device
+      const result = await checkPinOffline(pin);
+      if (result === 'ok') {
+        markUnlocked();
+        sessionStorage.setItem(SESSION_HINT_KEY, '1');
+        setIsUnlocked(true);
+        setPinError(false);
+      } else {
+        setPinErrorText(
+          result === 'wrong' ? 'Wrong password' : 'Connect to the internet once to use the PIN offline'
+        );
+        setPinError(true);
+      }
       setPinInput('');
     } finally {
       setIsVerifying(false);
@@ -467,9 +597,13 @@ export default function AcademicPlanner() {
   const handleLogout = async () => {
     try {
       await fetch('/api/auth', { method: 'DELETE' });
+    } catch {
+      // offline: the server session simply runs out on its own
     } finally {
       sessionStorage.removeItem(SESSION_HINT_KEY);
-      localStorage.removeItem(DATA_CACHE_KEY);
+      clearUnlocked();
+      // The data copy and waiting changes stay on the device on purpose,
+      // so the app still works offline after you unlock again.
       setIsUnlocked(false);
       setPinInput('');
       setPinError(false);
@@ -477,6 +611,8 @@ export default function AcademicPlanner() {
   };
 
   // --- CRUD HANDLERS ---
+  // Every change goes into the waiting list first (shows instantly, works
+  // offline) and is sent to Supabase as soon as there's internet.
   const handleAddCourse = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
@@ -486,7 +622,6 @@ export default function AcademicPlanner() {
       !courseForm.semester.trim()
     )
       return;
-    setSaving(true);
     const cleanSemester = courseForm.semester.trim();
 
     const payload = {
@@ -498,17 +633,10 @@ export default function AcademicPlanner() {
       color: courseForm.color,
     };
 
-    const { error } = editingCourseId
-      ? await supabase.from('courses').update(payload).eq('id', editingCourseId)
-      : await supabase.from('courses').insert([payload]);
-
-    setSaving(false);
-
-    if (error) {
-      alert(
-        `Could not save course: ${error.message}\n\nMake sure you ran the SQL query in Supabase to add the 'section' column to the 'courses' table.`
-      );
-      return;
+    if (editingCourseId) {
+      queueChange('courses', 'update', editingCourseId, payload);
+    } else {
+      queueChange('courses', 'insert', makeId(), payload);
     }
 
     setCourseForm({
@@ -520,9 +648,6 @@ export default function AcademicPlanner() {
       color: COURSE_COLORS[(courses.length + 1) % COURSE_COLORS.length],
     });
     closeModal();
-    // Editing a course changes its name/colour inside routines, assessments and
-    // attendance too, so reload everything. A brand new course only needs courses.
-    fetchTables(editingCourseId ? ALL_TABLES : ['courses']);
   };
 
   const handleDeleteCourse = async (id: string) => {
@@ -532,30 +657,19 @@ export default function AcademicPlanner() {
       )
     )
       return;
-    const { error } = await supabase.from('courses').delete().eq('id', id);
-    if (error) alert(`Error deleting course: ${error.message}`);
-    fetchAllData();
+    queueChange('courses', 'delete', id);
   };
 
   const handleAddRoutine = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!routineForm.course_id || !routineForm.room.trim()) return;
-    setSaving(true);
-    const { error } = await supabase.from('routines').insert([routineForm]);
-    setSaving(false);
-    if (error) {
-      alert(`Could not save class slot: ${error.message}`);
-      return;
-    }
+    queueChange('routines', 'insert', makeId(), { ...routineForm });
     setRoutineForm({ ...routineForm, room: '' });
     closeModal();
-    fetchTables(['routines']);
   };
 
   const handleDeleteRoutine = async (id: string) => {
-    setRoutines((prev) => prev.filter((r) => r.id !== id)); // disappear instantly
-    await supabase.from('routines').delete().eq('id', id);
-    fetchTables(['routines']);
+    queueChange('routines', 'delete', id);
   };
 
   const handleAddAssessment = async (e: React.FormEvent) => {
@@ -567,7 +681,6 @@ export default function AcademicPlanner() {
       : assessmentForm.title.trim();
 
     if (!assessmentForm.course_id || !finalTitle || !assessmentForm.due_date) return;
-    setSaving(true);
 
     const payload = {
       course_id: assessmentForm.course_id,
@@ -579,46 +692,21 @@ export default function AcademicPlanner() {
       room: isExam ? assessmentForm.room.trim() || null : null,
     };
 
-    const { error } = editingAssessmentId
-      ? await supabase.from('assessments').update(payload).eq('id', editingAssessmentId)
-      : await supabase.from('assessments').insert([payload]);
-
-    setSaving(false);
-    if (error) {
-      alert(`Could not save entry: ${error.message}`);
-      return;
+    if (editingAssessmentId) {
+      queueChange('assessments', 'update', editingAssessmentId, payload);
+    } else {
+      queueChange('assessments', 'insert', makeId(), payload);
     }
     setAssessmentForm({ ...assessmentForm, title: '', topics: '', due_date: '', room: '' });
     closeModal();
-    fetchTables(['assessments']);
   };
 
   const handleDeleteAssessment = async (id: string) => {
-    setAssessments((prev) => prev.filter((a) => a.id !== id)); // disappear instantly
-    await supabase.from('assessments').delete().eq('id', id);
-    fetchTables(['assessments']);
+    queueChange('assessments', 'delete', id);
   };
 
   const handleToggleDoneAssessment = async (id: string, isDone: boolean) => {
-    const previous = assessments;
-    setAssessments((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, is_done: isDone } : item))
-    );
-
-    const { error } = await supabase
-      .from('assessments')
-      .update({ is_done: isDone })
-      .eq('id', id);
-
-    if (error) {
-      setAssessments(previous);
-      alert(
-        `Could not update status: ${error.message}\n\nMake sure you ran the SQL query in Supabase to add the 'is_done' column to the 'assessments' table.`
-      );
-      return;
-    }
-
-    fetchTables(['assessments']);
+    queueChange('assessments', 'update', id, { is_done: isDone });
   };
 
   const handleAddAttendance = async (payload: {
@@ -626,20 +714,11 @@ export default function AcademicPlanner() {
     missed_date: string;
     note: string;
   }) => {
-    setSaving(true);
-    const { error } = await supabase.from('attendances').insert([
-      {
-        course_id: payload.course_id,
-        missed_date: payload.missed_date,
-        note: payload.note || null,
-      },
-    ]);
-    setSaving(false);
-    if (error) {
-      alert(`Could not save missed class: ${error.message}`);
-      return false;
-    }
-    await fetchTables(['attendances']);
+    queueChange('attendances', 'insert', makeId(), {
+      course_id: payload.course_id,
+      missed_date: payload.missed_date,
+      note: payload.note || null,
+    });
     return true;
   };
 
@@ -647,61 +726,33 @@ export default function AcademicPlanner() {
     id: string,
     payload: { course_id: string; missed_date: string; note: string }
   ) => {
-    setSaving(true);
-    const { error } = await supabase
-      .from('attendances')
-      .update({
-        course_id: payload.course_id,
-        missed_date: payload.missed_date,
-        note: payload.note || null,
-      })
-      .eq('id', id);
-    setSaving(false);
-    if (error) {
-      alert(`Could not update entry: ${error.message}`);
-      return false;
-    }
-    await fetchTables(['attendances']);
+    queueChange('attendances', 'update', id, {
+      course_id: payload.course_id,
+      missed_date: payload.missed_date,
+      note: payload.note || null,
+    });
     return true;
   };
 
   const handleDeleteAttendance = async (id: string) => {
-    setAttendances((prev) => prev.filter((a) => a.id !== id)); // disappear instantly
-    await supabase.from('attendances').delete().eq('id', id);
-    await fetchTables(['attendances']);
+    queueChange('attendances', 'delete', id);
   };
 
   const handleUpdateCourseTotalClasses = async (courseId: string, totalClasses: number) => {
-    const { error } = await supabase
-      .from('courses')
-      .update({ total_classes: totalClasses })
-      .eq('id', courseId);
-    if (error) {
-      alert(`Could not update total classes: ${error.message}`);
-      return;
-    }
-    await fetchTables(['courses']);
+    queueChange('courses', 'update', courseId, { total_classes: totalClasses });
   };
 
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!noteForm.title.trim() || !noteForm.content.trim()) return;
-    setSaving(true);
-    const { error } = await supabase.from('notes').insert([noteForm]);
-    setSaving(false);
-    if (error) {
-      alert(`Could not save note: ${error.message}`);
-      return;
-    }
+    // updated_at = the moment you wrote it (even if it syncs later)
+    queueChange('notes', 'insert', makeId(), { ...noteForm, updated_at: new Date().toISOString() });
     setNoteForm({ course_code: 'General', title: '', content: '' });
     closeModal();
-    fetchTables(['notes']);
   };
 
   const handleDeleteNote = async (id: string) => {
-    setNotes((prev) => prev.filter((n) => n.id !== id)); // disappear instantly
-    await supabase.from('notes').delete().eq('id', id);
-    fetchTables(['notes']);
+    queueChange('notes', 'delete', id);
   };
 
   // --- DERIVED FILTERED DATA ---
@@ -791,6 +842,7 @@ export default function AcademicPlanner() {
           if (pinError) setPinError(false);
         }}
         pinError={pinError}
+        errorText={pinErrorText}
         isVerifying={isVerifying}
         onUnlock={handleUnlock}
       />
@@ -841,6 +893,14 @@ export default function AcademicPlanner() {
 
       <main className="flex-1 md:pl-64">
         <div key={activeTab} className="animate-fade-up mx-auto max-w-6xl px-4 py-6 sm:px-6 md:px-10 md:py-10">
+          <SyncStatusBar
+            online={isOnline}
+            waiting={outbox.length}
+            syncing={isSyncing}
+            justSynced={justSynced}
+            onSyncNow={() => void syncNow()}
+          />
+
           {!loading && courses.length === 0 && (
             <div className="relative mb-8 flex flex-col items-start justify-between gap-4 overflow-hidden rounded-3xl bg-accent-700 p-6 text-white shadow-lift sm:flex-row sm:items-center dark:bg-accent-800">
               <div

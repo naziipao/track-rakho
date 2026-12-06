@@ -4,7 +4,7 @@ import React from 'react';
 import { Plus, MapPin, User, Trash2, CalendarRange } from 'lucide-react';
 import { DAYS_OF_WEEK, Routine } from '@/lib/types';
 import { formatTime12Hour, timeToMinutes } from '@/lib/helpers';
-import { EmptyState, PageHeader } from '@/components/ui';
+import { PendingBadge, EmptyState, PageHeader } from '@/components/ui';
 
 interface RoutineViewProps {
   visibleRoutines: Routine[];
@@ -131,6 +131,7 @@ export default function RoutineView({
                     {cls.courses?.section && (
                       <span className="chip chip-neutral">Sec {cls.courses.section}</span>
                     )}
+                    <PendingBadge item={cls} />
                   </div>
                   <p className="truncate text-sm text-muted">{cls.courses?.name}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-ink-2">

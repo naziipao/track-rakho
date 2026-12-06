@@ -76,7 +76,13 @@ export const COURSE_COLORS = [
   '#ec4899',
 ];
 
-export interface Course {
+// Added on the device to items that haven't reached Supabase yet
+export interface PendingInfo {
+  _pending?: boolean; // true while the change is still waiting to sync
+  _savedAt?: string; // when it was saved on this device (ISO time)
+}
+
+export interface Course extends PendingInfo {
   id: string;
   semester: string;
   code: string;
@@ -87,7 +93,7 @@ export interface Course {
   total_classes?: number;
 }
 
-export interface Routine {
+export interface Routine extends PendingInfo {
   id: string;
   course_id: string;
   day_of_week: string;
@@ -97,7 +103,7 @@ export interface Routine {
   courses?: Course;
 }
 
-export interface Assessment {
+export interface Assessment extends PendingInfo {
   id: string;
   course_id: string;
   type: AssessmentType;
@@ -110,7 +116,7 @@ export interface Assessment {
   courses?: Course;
 }
 
-export interface Note {
+export interface Note extends PendingInfo {
   id: string;
   course_code: string;
   title: string;
@@ -118,7 +124,7 @@ export interface Note {
   updated_at: string;
 }
 
-export interface Attendance {
+export interface Attendance extends PendingInfo {
   id: string;
   course_id: string;
   missed_date: string;
