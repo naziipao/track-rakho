@@ -7,6 +7,7 @@ interface LockScreenProps {
   pinInput: string;
   setPinInput: (val: string) => void;
   pinError: boolean;
+  errorText?: string;
   isVerifying?: boolean;
   onUnlock: (pin: string) => void;
 }
@@ -15,6 +16,7 @@ export default function LockScreen({
   pinInput,
   setPinInput,
   pinError,
+  errorText = 'Wrong password',
   isVerifying = false,
   onUnlock,
 }: LockScreenProps) {
@@ -122,7 +124,7 @@ export default function LockScreen({
               Checking...
             </div>
           ) : pinError ? (
-            <p className="text-sm font-semibold text-rose-600 dark:text-rose-400">Wrong password</p>
+            <p className="text-sm font-semibold text-rose-600 dark:text-rose-400">{errorText}</p>
           ) : (
             <p className="text-xs text-muted">Your planner unlocks for one hour.</p>
           )}

@@ -3,7 +3,7 @@
 import React from 'react';
 import { Plus, Trash2, NotebookPen } from 'lucide-react';
 import { Note } from '@/lib/types';
-import { EmptyState, PageHeader } from '@/components/ui';
+import { PendingBadge, EmptyState, PageHeader } from '@/components/ui';
 
 interface NotesViewProps {
   notes: Note[];
@@ -33,7 +33,10 @@ export default function NotesView({ notes, onOpenAddNote, onDeleteNote }: NotesV
           {notes.map((note) => (
             <article key={note.id} className="card card-hover group mb-4 break-inside-avoid p-5">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="chip chip-accent">{note.course_code}</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="chip chip-accent">{note.course_code}</span>
+                  <PendingBadge item={note} />
+                </div>
                 <button
                   onClick={() => onDeleteNote(note.id)}
                   title="Delete note"

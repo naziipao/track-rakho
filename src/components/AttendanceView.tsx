@@ -15,7 +15,7 @@ import {
   PartyPopper,
 } from 'lucide-react';
 import { Attendance, Course } from '@/lib/types';
-import { EmptyState, PageHeader } from '@/components/ui';
+import { PendingBadge, EmptyState, PageHeader } from '@/components/ui';
 
 interface AttendanceViewProps {
   courses: Course[];
@@ -537,6 +537,7 @@ export default function AttendanceView({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <span className="text-sm font-bold">{entry.courses?.code}</span>
+                        <PendingBadge item={entry} />
                         <span className="text-xs font-semibold text-muted">
                           {formatDisplayDate(entry.missed_date)}
                         </span>

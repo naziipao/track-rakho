@@ -9,6 +9,7 @@ import {
   ASSESSMENT_TAB_META,
 } from '@/lib/types';
 import {
+  PendingBadge,
   ConfirmDoneDialog,
   DateTile,
   DoneToggle,
@@ -153,6 +154,7 @@ export default function AssessmentView({
                       </div>
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        <PendingBadge item={item} />
                         <TypeChip type={item.type} />
                         {(item.type === 'Assignment' || isExam) && (
                           <span className="chip chip-accent">{resolvedCategory}</span>
