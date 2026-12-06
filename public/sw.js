@@ -4,12 +4,18 @@
 // - Scripts, styles, fonts, icons: use the saved copy (these files never change once built).
 // - Supabase and /api requests are NOT touched here; the app handles those itself.
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const PAGE_CACHE = `trackrakho-page-${VERSION}`;
 const ASSET_CACHE = `trackrakho-assets-${VERSION}`;
 const START_URL = '/';
 const NETWORK_TIMEOUT_MS = 4000;
-const EXTRA_FILES = ['/logo.svg?v=2', '/logo.png?v=2', '/manifest.webmanifest'];
+const EXTRA_FILES = [
+  '/logo.svg?v=3',
+  '/manifest.webmanifest',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/maskable-512.png',
+];
 
 // Find every /_next/static file the page links to (scripts, CSS, fonts)
 function findAssetUrls(html) {

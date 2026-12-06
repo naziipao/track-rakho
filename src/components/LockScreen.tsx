@@ -59,9 +59,9 @@ export default function LockScreen({
       <div className="animate-fade-up relative w-full max-w-sm rounded-[28px] border border-line bg-surface p-8 text-center shadow-pop">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/logo.svg?v=2"
+          src="/logo.svg?v=3"
           alt="Track Rakho"
-          className="mx-auto mb-5 size-14 rounded-2xl object-cover shadow-lift ring-1 ring-line"
+          className="mx-auto mb-5 size-16 drop-shadow-[0_8px_16px_rgba(28,29,79,0.3)]"
         />
 
         <h1 className="page-title text-[30px] sm:text-[30px]">Track Rakho</h1>
