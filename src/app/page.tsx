@@ -824,9 +824,9 @@ export default function AcademicPlanner() {
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-bg p-6">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/logo.svg?v=2"
+          src="/logo.svg?v=3"
           alt=""
-          className="size-12 animate-pulse rounded-2xl object-cover shadow-lift ring-1 ring-line"
+          className="size-14 animate-pulse drop-shadow-[0_8px_16px_rgba(20,56,44,0.3)]"
         />
         <p className="text-sm font-semibold text-muted">Loading Track Rakho…</p>
       </div>
