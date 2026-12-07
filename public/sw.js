@@ -2,7 +2,7 @@
 // Keeps a copy of the app's files on the device so the app opens with no internet.
 // - The page itself: try the internet first (max 4 seconds), otherwise use the saved copy.
 // - Scripts, styles, fonts, icons: use the saved copy (these files never change once built).
-// - Supabase and /api requests are NOT touched here; the app handles those itself.
+// - Supabase and /api requests are NOT touched here; they always go to the internet.
 
 const VERSION = 'v2';
 const PAGE_CACHE = `trackrakho-page-${VERSION}`;
@@ -127,7 +127,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // Supabase etc. go straight to the internet
-  if (url.pathname.startsWith('/api/')) return; // login checks must always be live
+  if (url.pathname.startsWith('/api/')) return; // API calls always go to the internet
 
   if (request.mode === 'navigate') {
     event.respondWith(handlePage(event));

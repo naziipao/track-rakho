@@ -19,13 +19,6 @@ import {
   TableName,
 } from '@/lib/offlineSync';
 import {
-  checkPinOffline,
-  clearUnlocked,
-  isUnlockedOffline,
-  markUnlocked,
-  rememberPin,
-} from '@/lib/offlinePin';
-import {
   Assessment,
   AssessmentCategory,
   AssessmentType,
@@ -39,7 +32,6 @@ import {
   Routine,
   TabId,
 } from '@/lib/types';
-import LockScreen from '@/components/LockScreen';
 import {
   Sidebar,
   MobileHeader,
@@ -56,7 +48,6 @@ import Modals from '@/components/Modals';
 import { SyncStatusBar } from '@/components/ui';
 
 const DATA_CACHE_KEY = 'uniflow_data_cache_v1';
-const SESSION_HINT_KEY = 'uniflow_session_hint';
 
 // After a change we only reload the table(s) that actually changed.
 const queryTable = (table: TableName) => {
@@ -84,12 +75,9 @@ const toDateTimeLocal = (isoString: string) => {
 
 export default function AcademicPlanner() {
   // --- AUTH & THEME STATE ---
-  const [isUnlocked, setIsUnlocked] = useState<boolean>(false);
-  const [authChecking, setAuthChecking] = useState<boolean>(true);
-  const [pinInput, setPinInput] = useState<string>('');
-  const [pinError, setPinError] = useState<boolean>(false);
-  const [pinErrorText, setPinErrorText] = useState<string>('Wrong password');
-  const [isVerifying, setIsVerifying] = useState<boolean>(false);
+  // false until the app has loaded on the device (avoids a flash of the
+  // empty server-rendered page before the saved data is read)
+  const [ready, setReady] = useState<boolean>(false);
   const [darkMode, setDarkMode] = useState<boolean>(false);
 
   // --- NAVIGATION & DATA STATE ---
@@ -211,51 +199,15 @@ export default function AcademicPlanner() {
     outboxRef.current = savedOutbox;
     setOutbox(savedOutbox);
 
-    if (sessionStorage.getItem(SESSION_HINT_KEY) === '1') {
-      setIsUnlocked(true);
-      setAuthChecking(false);
+    // Clean up leftovers from the old PIN lock
+    try {
+      ['trackrakho_pin_hash_v1', 'trackrakho_unlocked_until'].forEach((k) => localStorage.removeItem(k));
+      sessionStorage.removeItem('uniflow_session_hint');
+    } catch {
+      // ignore
     }
-  }, []);
 
-  // --- BACKEND 1-HOUR SESSION CHECK ---
-  useEffect(() => {
-    const checkSession = async () => {
-      try {
-        const res = await fetch('/api/auth', { cache: 'no-store' });
-        const data = await res.json();
-        const authenticated = Boolean(data.authenticated);
-        setIsUnlocked(authenticated);
-        if (authenticated) {
-          sessionStorage.setItem(SESSION_HINT_KEY, '1');
-        } else {
-          sessionStorage.removeItem(SESSION_HINT_KEY);
-          clearUnlocked();
-        }
-      } catch {
-        // Couldn't reach the server (offline). Stay unlocked if the PIN was
-        // entered within the last hour on this device, otherwise lock.
-        const stillUnlocked = isUnlockedOffline();
-        setIsUnlocked(stillUnlocked);
-        if (!stillUnlocked) sessionStorage.removeItem(SESSION_HINT_KEY);
-      } finally {
-        setAuthChecking(false);
-      }
-    };
-
-    checkSession();
-    // Only poll while the app is on screen (saves battery and data on phones),
-    // and check right away when the user comes back to it.
-    const interval = setInterval(() => {
-      if (document.visibilityState === 'visible') checkSession();
-    }, 30_000);
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') checkSession();
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
+    setReady(true);
   }, []);
 
   const toggleDarkMode = () => {
@@ -500,12 +452,11 @@ export default function AcademicPlanner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Load the latest data from Supabase when the app opens
   useEffect(() => {
-    if (isUnlocked) {
-      fetchAllData();
-    }
+    fetchAllData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isUnlocked]);
+  }, []);
 
   // --- DERIVED SEMESTER LIST & ACTIVE COURSES ---
   const uniqueSemesters = useMemo(() => {
@@ -548,67 +499,6 @@ export default function AcademicPlanner() {
     });
     return grouped;
   }, [courses, courseTabFilter]);
-
-  // --- BACKEND PIN & LOGOUT HANDLERS ---
-  const handleUnlock = async (pin: string) => {
-    setIsVerifying(true);
-    setPinError(false);
-    try {
-      const res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin }),
-      });
-
-      if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        // keep a hashed copy so the PIN also works offline next time
-        await rememberPin(pin);
-        markUnlocked(data.expiresAt);
-        sessionStorage.setItem(SESSION_HINT_KEY, '1');
-        setIsUnlocked(true);
-        setPinError(false);
-        setPinInput('');
-      } else {
-        setPinErrorText('Wrong password');
-        setPinError(true);
-        setPinInput('');
-      }
-    } catch {
-      // No internet: check the PIN against the copy saved on this device
-      const result = await checkPinOffline(pin);
-      if (result === 'ok') {
-        markUnlocked();
-        sessionStorage.setItem(SESSION_HINT_KEY, '1');
-        setIsUnlocked(true);
-        setPinError(false);
-      } else {
-        setPinErrorText(
-          result === 'wrong' ? 'Wrong password' : 'Connect to the internet once to use the PIN offline'
-        );
-        setPinError(true);
-      }
-      setPinInput('');
-    } finally {
-      setIsVerifying(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    try {
-      await fetch('/api/auth', { method: 'DELETE' });
-    } catch {
-      // offline: the server session simply runs out on its own
-    } finally {
-      sessionStorage.removeItem(SESSION_HINT_KEY);
-      clearUnlocked();
-      // The data copy and waiting changes stay on the device on purpose,
-      // so the app still works offline after you unlock again.
-      setIsUnlocked(false);
-      setPinInput('');
-      setPinError(false);
-    }
-  };
 
   // --- CRUD HANDLERS ---
   // Every change goes into the waiting list first (shows instantly, works
@@ -818,8 +708,8 @@ export default function AcademicPlanner() {
     return byType;
   }, [visibleAssessments, activeTab, isAssessmentTab, categoryFilters]);
 
-  // --- AUTH LOADING & LOCK SCREEN ---
-  if (authChecking) {
+  // --- FIRST LOAD ---
+  if (!ready) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-bg p-6">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -830,22 +720,6 @@ export default function AcademicPlanner() {
         />
         <p className="text-sm font-semibold text-muted">Loading Track Rakho…</p>
       </div>
-    );
-  }
-
-  if (!isUnlocked) {
-    return (
-      <LockScreen
-        pinInput={pinInput}
-        setPinInput={(val) => {
-          setPinInput(val);
-          if (pinError) setPinError(false);
-        }}
-        pinError={pinError}
-        errorText={pinErrorText}
-        isVerifying={isVerifying}
-        onUnlock={handleUnlock}
-      />
     );
   }
 
@@ -871,7 +745,6 @@ export default function AcademicPlanner() {
         onSelectActiveSemester={handleSelectActiveSemester}
         darkMode={darkMode}
         onToggleDarkMode={toggleDarkMode}
-        onLogout={handleLogout}
         pendingCounts={pendingCounts}
         subCounts={subCounts}
       />
@@ -886,7 +759,6 @@ export default function AcademicPlanner() {
         onSelectActiveSemester={handleSelectActiveSemester}
         darkMode={darkMode}
         onToggleDarkMode={toggleDarkMode}
-        onLogout={handleLogout}
         pendingCounts={pendingCounts}
         subCounts={subCounts}
       />
