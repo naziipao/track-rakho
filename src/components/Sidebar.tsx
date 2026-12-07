@@ -13,7 +13,6 @@ import {
   Library,
   Sun,
   Moon,
-  Lock,
   ChevronDown,
   Menu,
   X,
@@ -106,7 +105,6 @@ interface SidebarProps {
   onToggleDarkMode: () => void;
   colorTheme?: ColorThemeId;
   onSelectColorTheme?: (theme: ColorThemeId) => void;
-  onLogout: () => void;
   pendingCounts: PendingCounts;
   subCounts: SubCounts;
 }
@@ -472,7 +470,6 @@ export function Sidebar({
   onToggleDarkMode,
   colorTheme,
   onSelectColorTheme,
-  onLogout,
   pendingCounts,
   subCounts,
 }: SidebarProps) {
@@ -511,9 +508,6 @@ export function Sidebar({
           {darkMode ? 'Light mode' : 'Dark mode'}
         </button>
         <ThemePicker colorTheme={resolvedTheme} onSelectColorTheme={handleSelectTheme} align="up" />
-        <button type="button" onClick={onLogout} aria-label="Lock app" title="Lock app" className="icon-btn icon-btn-danger">
-          <Lock className="size-4" />
-        </button>
       </div>
     </aside>
   );
@@ -532,7 +526,6 @@ export function MobileHeader({
   onToggleDarkMode,
   colorTheme,
   onSelectColorTheme,
-  onLogout,
   pendingCounts,
   subCounts,
 }: MobileHeaderProps) {
@@ -570,14 +563,6 @@ export function MobileHeader({
               className="icon-btn"
             >
               {darkMode ? <Sun className="size-4" /> : <Moon className="size-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={onLogout}
-              aria-label="Lock app"
-              className="icon-btn icon-btn-danger"
-            >
-              <Lock className="size-4" />
             </button>
           </div>
         </div>
