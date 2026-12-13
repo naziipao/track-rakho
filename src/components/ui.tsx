@@ -15,6 +15,11 @@ import {
   CloudOff,
   RefreshCw,
   CloudUpload,
+  CalendarClock,
+  MapPin,
+  BookText,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { Assessment, AssessmentType } from '@/lib/types';
 import { getCountdownBadge, TYPE_TONES } from '@/lib/helpers';
@@ -309,4 +314,169 @@ export function SyncStatusBar({
   }
 
   return null;
+}
+
+// ---------- Assessment card (quiz / assignment / midterm / final) ----------
+// Built to be read top to bottom:
+//   1. what it is (big title) + which course
+//   2. when it's due, where, and what to study, each on its own labelled line
+//   3. actions at the bottom
+export function AssessmentCard({
+  item,
+  showType = false,
+  onToggleDone,
+  onEdit,
+  onDelete,
+  onTypeClick,
+}: {
+  item: Assessment & { _pending?: boolean; _savedAt?: string };
+  showType?: boolean; // show the Quiz/Assignment/... tag (useful on the Today screen)
+  onToggleDone?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+  onTypeClick?: () => void;
+}) {
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const isExam = item.type === 'Midterm' || item.type === 'Final';
+  const isDone = Boolean(item.is_done);
+  const due = new Date(item.due_date);
+  const courseColor = item.courses?.color || 'var(--accent-500)';
+
+  // Exams don't have their own title, so use e.g. "Theory Midterm Exam"
+  const title = item.title || `${item.category ? `${item.category} ` : ''}${item.type}`;
+
+  const dueText = due.toLocaleString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+  return (
+    <div
+      className={`card relative overflow-hidden transition-opacity ${isDone ? 'opacity-70' : ''}`}
+    >
+      {/* course colour strip on the left edge */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-1.5"
+        style={{ backgroundColor: isDone ? '#10b981' : courseColor }}
+      />
+
+      <div className="py-4 pr-4 pl-6">
+        {/* top: course + status */}
+        <div className="flex items-center justify-between gap-3">
+          <p className="truncate text-xs font-bold tracking-wide text-muted uppercase">
+            {item.courses?.code}
+            {item.courses?.section ? ` · Sec ${item.courses.section}` : ''}
+          </p>
+          <StatusPill isoDate={item.due_date} done={isDone} />
+        </div>
+
+        {/* title */}
+        <h3
+          className={`mt-1.5 text-lg leading-snug font-extrabold tracking-tight ${
+            isDone ? 'text-muted line-through decoration-2' : 'text-ink'
+          }`}
+        >
+          {title}
+        </h3>
+        {item.courses?.name && <p className="mt-0.5 text-sm text-muted">{item.courses.name}</p>}
+
+        {/* tags (only where they add info) */}
+        {(showType || item._pending) && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <PendingBadge item={item} />
+            {showType && <TypeChip type={item.type} onClick={onTypeClick} />}
+            {showType && (item.type === 'Assignment' || isExam) && item.category && (
+              <span className="chip chip-neutral">{item.category}</span>
+            )}
+          </div>
+        )}
+
+        {/* details */}
+        <dl className="mt-3.5 space-y-2 text-sm">
+          <DetailRow icon={CalendarClock} label="Due">
+            <span className={isDone ? '' : 'font-semibold text-ink'}>{dueText}</span>
+          </DetailRow>
+          {item.room && (
+            <DetailRow icon={MapPin} label="Room">
+              {item.room}
+            </DetailRow>
+          )}
+          {item.topics && (
+            <DetailRow icon={BookText} label="Topics">
+              {item.topics}
+            </DetailRow>
+          )}
+        </dl>
+      </div>
+
+      {/* actions */}
+      {(onToggleDone || onEdit || onDelete) && (
+        <div className="flex items-center justify-between gap-2 border-t border-line py-2.5 pr-3 pl-6">
+          {confirmDelete ? (
+            <div className="animate-fade-in flex w-full items-center justify-between gap-2">
+              <span className="text-sm font-bold text-rose-600 dark:text-rose-400">Delete this?</span>
+              <div className="flex gap-1.5">
+                <button onClick={() => setConfirmDelete(false)} className="btn btn-sm btn-secondary">
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    onDelete?.();
+                    setConfirmDelete(false);
+                  }}
+                  className="btn btn-sm btn-danger"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {onToggleDone ? <DoneToggle done={isDone} onClick={onToggleDone} /> : <span />}
+              <div className="flex items-center gap-0.5">
+                {onEdit && (
+                  <button onClick={onEdit} title="Edit" aria-label="Edit" className="icon-btn icon-btn-accent">
+                    <Pencil className="size-4" />
+                  </button>
+                )}
+                {onDelete && (
+                  <button
+                    onClick={() => setConfirmDelete(true)}
+                    title="Delete"
+                    aria-label="Delete"
+                    className="icon-btn icon-btn-danger"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// One labelled line inside the card, e.g.  [icon] Due   Sun, Dec 27, 11:59 PM
+function DetailRow({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-2.5">
+      <Icon className="mt-0.5 size-4 shrink-0 text-muted" />
+      <dt className="w-14 shrink-0 font-semibold text-muted">{label}</dt>
+      <dd className="min-w-0 flex-1 break-words text-ink-2">{children}</dd>
+    </div>
+  );
 }

@@ -23,12 +23,9 @@ import { formatTime12Hour, timeToMinutes, TYPE_TONES } from '@/lib/helpers';
 import {
   PendingBadge,
   ConfirmDoneDialog,
-  DateTile,
-  DoneToggle,
   EmptyState,
-  StatusPill,
   TYPE_ICONS,
-  TypeChip,
+  AssessmentCard,
 } from '@/components/ui';
 
 interface TodayViewProps {
@@ -422,82 +419,16 @@ export default function TodayView({
                       </button>
                     </div>
 
-                    <div className="card divide-y divide-line overflow-hidden">
-                      {shown.map((item) => {
-                        const isExam = item.type === 'Midterm' || item.type === 'Final';
-                        const isDone = Boolean(item.is_done);
-                        return (
-                          <div
-                            key={item.id}
-                            className={`flex gap-4 p-4 transition-colors hover:bg-surface-2 ${
-                              isDone ? 'bg-emerald-50/50 dark:bg-emerald-500/[0.04]' : ''
-                            }`}
-                          >
-                            <DateTile isoDate={item.due_date} done={isDone} />
-
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-start justify-between gap-2">
-                                <h4
-                                  className={`flex min-w-0 items-center gap-2 text-sm font-bold ${
-                                    isDone ? 'text-muted line-through decoration-1' : ''
-                                  }`}
-                                >
-                                  <span
-                                    className="size-2 shrink-0 rounded-full"
-                                    style={{
-                                      backgroundColor: isDone ? '#10b981' : item.courses?.color || 'var(--accent-500)',
-                                    }}
-                                  />
-                                  <span className="truncate">
-                                    {item.courses?.code}
-                                    {item.courses?.name ? `: ${item.courses.name}` : ''}
-                                  </span>
-                                </h4>
-                                <StatusPill isoDate={item.due_date} done={isDone} />
-                              </div>
-
-                              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                <PendingBadge item={item} />
-                                <TypeChip type={item.type} onClick={() => setActiveTab(item.type)} />
-                                {(item.type === 'Assignment' || isExam) && item.category && (
-                                  <span className="chip chip-accent">{item.category}</span>
-                                )}
-                                {!isExam && item.title && <span className="chip chip-neutral">{item.title}</span>}
-                                {isExam && item.courses?.section && (
-                                  <span className="chip chip-neutral">Sec {item.courses.section}</span>
-                                )}
-                                {item.room && (
-                                  <span className="chip chip-neutral">
-                                    <MapPin className="size-3" />
-                                    {item.room}
-                                  </span>
-                                )}
-                              </div>
-
-                              {item.topics && (
-                                <p className="mt-2 text-xs leading-relaxed text-muted">
-                                  <span className="font-semibold text-ink-2">Topics:</span> {item.topics}
-                                </p>
-                              )}
-
-                              <div className="mt-3 flex items-center justify-between gap-2">
-                                <p className="text-[11px] font-semibold text-muted">
-                                  {new Date(item.due_date).toLocaleString('en-US', {
-                                    weekday: 'short',
-                                    month: 'short',
-                                    day: 'numeric',
-                                    hour: 'numeric',
-                                    minute: '2-digit',
-                                  })}
-                                </p>
-                                {onToggleDoneAssessment && (
-                                  <DoneToggle done={isDone} onClick={() => setConfirmDoneItem(item)} />
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
+                    <div className="space-y-3">
+                      {shown.map((item) => (
+                        <AssessmentCard
+                          key={item.id}
+                          item={item}
+                          showType
+                          onTypeClick={() => setActiveTab(item.type)}
+                          onToggleDone={onToggleDoneAssessment ? () => setConfirmDoneItem(item) : undefined}
+                        />
+                      ))}
                     </div>
                   </div>
                 );
