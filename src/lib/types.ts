@@ -113,6 +113,7 @@ export interface Assessment extends PendingInfo {
   due_date: string;
   room?: string | null;
   is_done?: boolean;
+  email_alert?: boolean; // assignments only: send reminder emails
   courses?: Course;
 }
 
