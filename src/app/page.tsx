@@ -150,6 +150,7 @@ export default function AcademicPlanner() {
     topics: '',
     due_date: '',
     room: '',
+    email_alert: false,
   });
   const [noteForm, setNoteForm] = useState({ course_code: 'General', title: '', content: '' });
 
@@ -295,6 +296,7 @@ export default function AcademicPlanner() {
       topics: '',
       due_date: '',
       room: '',
+      email_alert: false,
     }));
     setActiveModal('assessment');
   };
@@ -309,6 +311,7 @@ export default function AcademicPlanner() {
       topics: item.topics || '',
       due_date: toDateTimeLocal(item.due_date),
       room: item.room || '',
+      email_alert: Boolean(item.email_alert),
     });
     setActiveModal('assessment');
   };
@@ -580,6 +583,8 @@ export default function AcademicPlanner() {
       topics: assessmentForm.topics.trim(),
       due_date: new Date(assessmentForm.due_date).toISOString(),
       room: isExam ? assessmentForm.room.trim() || null : null,
+      // reminder emails are only for assignments
+      ...(assessmentForm.type === 'Assignment' ? { email_alert: assessmentForm.email_alert } : {}),
     };
 
     if (editingAssessmentId) {

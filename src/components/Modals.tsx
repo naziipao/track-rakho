@@ -64,6 +64,7 @@ interface ModalsProps {
     topics: string;
     due_date: string;
     room: string;
+    email_alert: boolean;
   };
   setAssessmentForm: React.Dispatch<
     React.SetStateAction<{
@@ -74,6 +75,7 @@ interface ModalsProps {
       topics: string;
       due_date: string;
       room: string;
+      email_alert: boolean;
     }>
   >;
   onAddAssessment: (e: React.FormEvent) => void;
@@ -467,6 +469,26 @@ export default function Modals({
                 className={inputClass}
               />
             </div>
+
+            {/* Reminder emails (assignments only) */}
+            {assessmentForm.type === 'Assignment' && (
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line bg-surface-2 px-4 py-3">
+                <span>
+                  <span className="block text-sm font-bold text-ink">Email me reminders</span>
+                  <span className="block text-xs text-muted">
+                    The day before, on the due day, and 3 hours before the deadline
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={assessmentForm.email_alert}
+                  onChange={(e) => setAssessmentForm({ ...assessmentForm, email_alert: e.target.checked })}
+                  className="peer sr-only"
+                />
+                {/* simple on/off switch */}
+                <span className="relative h-6 w-11 shrink-0 rounded-full bg-line-strong transition-colors peer-checked:bg-accent-600 peer-focus-visible:ring-4 peer-focus-visible:ring-accent-500/20 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" />
+              </label>
+            )}
 
             <button
               type="submit"

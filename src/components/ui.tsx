@@ -20,6 +20,7 @@ import {
   BookText,
   Pencil,
   Trash2,
+  BellRing,
 } from 'lucide-react';
 import { Assessment, AssessmentType } from '@/lib/types';
 import { getCountdownBadge, TYPE_TONES } from '@/lib/helpers';
@@ -385,9 +386,15 @@ export function AssessmentCard({
         {item.courses?.name && <p className="mt-0.5 text-sm text-muted">{item.courses.name}</p>}
 
         {/* tags (only where they add info) */}
-        {(showType || item._pending) && (
+        {(showType || item._pending || (item.email_alert && !isDone)) && (
           <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
             <PendingBadge item={item} />
+            {item.email_alert && !isDone && (
+              <span className="chip chip-accent" title="Reminder emails are on">
+                <BellRing className="size-3" />
+                Email reminders
+              </span>
+            )}
             {showType && <TypeChip type={item.type} onClick={onTypeClick} />}
             {showType && (item.type === 'Assignment' || isExam) && item.category && (
               <span className="chip chip-neutral">{item.category}</span>
